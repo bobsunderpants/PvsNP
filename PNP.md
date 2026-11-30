@@ -588,20 +588,153 @@ an explicit pair of unary codes through `dPolyTimeComputable_paddingFromHeader`
 and `paddingFromHeader_encodeNat`.  `dropFirstUnary` is now also available as a
 clean transducer, so unary fields can be stripped in same-input append
 pipelines.  These results supply the arithmetic part of
-the padding computation for `npReductionAssemblerDAG`; the remaining
-machine-realization steps are still explicit rather than assumed:
+the padding computation for `npReductionAssemblerDAG`; the assembler side is
+now discharged by a direct transducer composition described below.  The
+verifier-core transducer remains an explicit obligation rather than an axiom:
 
 1. Iterate `nodeConstraintEncode` over `parseNodeDescSeq` to prove
    `DPolyTimeComputable nodeConstraintSeqEncode`, then add the final output
-   variable to obtain `DPolyTimeComputable tseitinAssemble`.  These gaps are
-   named as `NodeConstraintSeqEncodeComputable` and
-   `TseitinAssembleComputable`.
+   variable to obtain `DPolyTimeComputable tseitinAssemble`.  Both steps are now
+   discharged: `nodeConstraintSeqFold_DPolyTimeComputable`,
+   `NodeConstraintSeqFoldComputable_established`,
+   `NodeConstraintSeqEncodeComputable_established`,
+   `tseitinAssembleFold_DPolyTimeComputable`,
+   `TseitinAssembleFoldComputable_established`, and
+   `TseitinAssembleComputable_established` are proved from the concrete emitter
+   and its extension below.  The fold view `nodeConstraintSeqFold` makes the
+   repeated prefix-and-append step explicit; `nodeConstraintSeqFold_eq` shows
+   it is equivalent as a word function, and `NodeConstraintSeqFoldComputable`
+   is interderivable with `NodeConstraintSeqEncodeComputable`.  Likewise
+   `tseitinAssembleFold` exposes the final
+   `[true, false] ++ constraints ++ [false, false] ++ code` arrangement, with
+   `tseitinAssembleFold_eq` giving interderivability of
+   `TseitinAssembleFoldComputable` and `TseitinAssembleComputable`.
+
+A first concrete DTM step for the fold view is now present.
+`DNodeDescSeqIndexTM` scans a well-formed `NodeDescSeq.encode ds ++ rest`
+descriptor by descriptor: after `Drun_DNodeDescSeqIndexTM_start` it uses the
+tag bits to select one of the unary-field skip loops, and
+`Drun_index_desc` / `Drun_index_seq` prove that a whole descriptor or a whole
+descriptor prefix is consumed without touching the output or work tape.  The
+terminator `[true, true, false]` switches to a copy loop; `Drun_index_copy`,
+`Drun_index_term`, and `Drun_index_terminator` show that the trailing field is
+emitted as `firstUnaryCode rest`.  `NodeDescSeq.descriptorWord`,
+`NodeDescSeq.descriptorLength`, `NodeDescSeq_encode_eq`,
+`NodeDescSeq_encode_length`, and `NodeDescSeq_descriptorWord_length` separate
+the descriptor bytes from the terminator for the final
+`Drun_index_wellformed` lemma.  The scanner is now total: the productive-state
+invariant proves that every transition after the boundary step advances the
+input head, so `DNodeDescSeqIndexTM_halts` gives a `z.length + 2` step bound on
+every input.  The generic `Drun_output_length_le` bounds output growth by one
+bit per step, and `nodeDescSeqIndexOutput` packages the bounded output as a
+proved `DPolyTimeComputable` function.  Since the same machine never hands off
+and never writes or moves on the work tape,
+`dPolyTimeComputableClean_nodeDescSeqIndexOutput` also packages it as a
+`DPolyTimeComputableClean` witness, so fixed words may be prepended with
+`dPolyTimeComputableClean_nodeDescSeqIndexOutput_prepend` without losing the
+clean invariants.  On well-formed encoded descriptor
+sequences, `nodeDescSeqIndexOutput_encode` identifies that output with
+`firstUnaryCode rest`, matching the index value needed by
+`nodeConstraintSeqFold`.  For the assembler side,
+`tseitinIndexSuffixOutput` prepends the encoded-variable tag to that scanned
+index; it has a proved clean transducer and
+`tseitinIndexSuffixOutput_encode` identifies its value on encoded descriptor
+sequences with `[false, false] ++ Formula.encodeNat i`.  This supplies the
+variable-suffix half of `tseitinAssembleFold`.  Together these supply the
+scanned-index half of `nodeConstraintSeqFold`.  For the other half, a concrete
+243-state controller `seqEmitTM5` in namespace `PNPSeqEmit5` is now the
+current emitter.  It dispatches on descriptor tags, emits the exact constant
+bit prefixes, stores repeated unary fields on the work tape, and rewinds them
+with explicit states; it does not reset the input head.  The work tape starts
+with sentinels at positions `0` and `1`, stores each field as
+`true^(n+1) false`, and uses the `EmitState.clear` handoff so malformed inputs
+end with an empty final output.  The branch lemmas `run_desc_constFalse_pre`,
+`run_desc_constTrue_pre`, `run_desc_var_pre`, `run_desc_not_pre`,
+`run_desc_and_pre`, and `run_desc_or_pre` verify the productive paths;
+`run_bad_constFalse`, `run_bad_constTrue`, `run_bad_var`, `run_bad_not`,
+`run_bad_and`, `run_bad_or`, and the `run_dispatch_none_*` lemmas cover
+malformed and short inputs.  `run_descSeq_pre`, `run_seq_parse_aux`,
+`seqEmitParseFromFuel_spec`, and `seqEmitParse_eq_nodeConstraintSeqFold`
+identify the emitted fold output and give the explicit bound
+`t ≤ 1000 * ((n + 1) * (n + 1))`.  Finally `seqEmitTM5_run_bound`,
+`nodeConstraintSeqFold_DPolyTimeComputable`, and
+`seqEmitTM5_realizes_nodeConstraintSeqFold` discharge total halting, exact
+output, and the polynomial output-length bound without assumptions.  The older
+reset-based controller remains in the file as historical machinery but is not
+used for this realization.
+
+The emitter is then extended in namespace `TseitinAssembleImpl` to
+`tseitinAssembleTM`, a 249-state transducer that first emits the leading
+`[true, false]`, runs `seqEmitTM5` through the descriptor sequence, replaces the
+old terminator step with `[false, false, false]`, copies the final unary index
+after that separator, and clears the output when that suffix has no terminating
+`false`.  The lift lemmas `Dstep_tseitinAssembleTM_lift` and
+`Drun_tseitinAssembleTM_lift` propagate the emitter run before its last
+terminator, while the `idxFF0`/`idxFF1`/`idxScan`/`idxEnd` one-step and unary-copy
+lemmas verify the appended suffix.  `run_seq_parse_aux_before_last` isolates
+the emitter state just before its last terminator bit;
+`tseitinAssembleTM_run_bound` proves total halting and exact output for
+`tseitinAssembleFold` with the explicit polynomial bound
+`10 + n + 1000 * ((n + 1) * (n + 1))`.  Together with
+`Drun_output_length_le`, this gives
+`tseitinAssembleFold_DPolyTimeComputable`,
+`TseitinAssembleFoldComputable_established`, and
+`TseitinAssembleComputable_established`.  No lower bound is assumed here.
+
+The assembly transducer is now complete.  `dagAuxTM` scans the leading unary
+target length, delegates the descriptor suffix to `tseitinAssembleTM` through
+lifted emitter states, and leaves the original input available to the emitter;
+`dagAuxTM_run_bound`, `dagAuxOutput`, and
+`dPolyTimeComputable_dagAuxOutput` give total halting and exact output.  The
+separate `paddingTM` transducer consumes `Formula.encodeNat L ++ f` and emits
+`[true, false] ++ f ++ [false, false] ++ Formula.encodeNat (L - f.length - 5)`,
+with explicit cases for short input, insufficient padding, and `f.length > L`.
+Its total bound is `20 * |x| + 100`, output bound is `2 * |x| + 20`, and
+`paddingFunction` is proved `DPolyTimeComputable`.  Finally
+`paddingFunction_dagAux` identifies `paddingFunction (dagAuxOutput z)` with
+`npReductionAssemblerDAG V p q z` on every input, so composition gives
+`dPolyTimeComputable_npReductionAssemblerDAG V p q`.  The quantified second
+conjunct of `DAGReductionSubroutinesComputable` is packaged as
+`npReductionAssemblerDAGComputable`.
+
 2. Build the verifier-circuit enumeration transducer so that
-   `npReductionCoreDAG V p q` is polynomial-time computable, and add the
-   fixed-length assembly transducer so that `npReductionAssemblerDAG V p q` is
-   polynomial-time computable.  Their conjunction is named
-   `DAGReductionSubroutinesComputable`; it instantiates
-   `NPReductionDTMSubroutineObligation_of_dag_computable`.
+   `npReductionCoreDAG V p q` is polynomial-time computable.  The assembly half
+   is now discharged by `npReductionAssemblerDAGComputable`; the verifier-core
+   half remains.  It splits cleanly into a unary target-length prefix and the
+   Tseitin descriptor sequence, and
+   `dPolyTimeComputable_npReductionCoreDAG_of_clean_parts` proves the whole core
+   computable once clean witnesses for those two parts are supplied.  Their
+   conjunction is named `DAGReductionSubroutinesComputable`; it instantiates
+   `NPReductionDTMSubroutineObligation_of_dag_computable`.  The arithmetic side
+   now has its first concrete primitive: `DUnaryAddTM` scans two consecutive
+   unary codes and `dPolyTimeComputable_unaryAddCode` proves the corresponding
+   polynomial-time transducer, with `unaryAddFirst_encodeNat` identifying its
+   output on valid pairs with `encodeNat (a+b)`.  Composing it with the length
+   transducer gives `dPolyTimeComputable_unary_length_add_const c`, the first
+   nontrivial step toward a transducer for `npReductionFixedPoly`.
+
+   The same
+   arithmetic layer now includes a full unary multiplication transducer:
+   `DUnaryMulTM` copies the second operand to its work tape and emits one copy
+   of the first operand per marker, `unaryMulFirst_encodeNat` identifies its
+   output on valid pairs with `encodeNat (b*a)`, and
+   `dPolyTimeComputable_unaryMulFirst` packages the construction with a cubic
+   polynomial bound.  This supplies the second basic operation needed for a
+   Horner-style evaluation transducer for `npReductionFixedPoly`.
+
+   The append discipline for the two core parts is now stronger than before.
+   `DPolyTimeComputableFB` records a no-handoff machine that halts with blank
+   work and `workHead = 0`; `DPolyTimeComputableClean.toFB` converts every
+   clean transducer to this form, and `DPolyTimeComputableFBAppend` reruns both
+   stages from the original input with an output prefix.  The prefix-preserving
+   multiplier `DUnaryMulKeepFirstTM` was rebuilt with a reverse work pass: its
+   functional specification `unaryMulKeepF` is proved
+   `DPolyTimeComputableFB` by `dPolyTimeComputableFB_unaryMulKeepF`.  This is
+   the current base for chaining arithmetic without a global `DTM` change.
+   A separate no-handoff length transducer `DLength2TM` is also proved FB by
+   `dPolyTimeComputableFB_unary_length`; unlike the older `DUnaryLengthTM`, it
+   never changes the input word, so it can be used as the first stage of an FB
+   append without losing the original input.
 
 A parallel header-format decomposition is also available.  `npReductionCoreHeader`
 emits the target length, the exact Tseitin-encoding length, and the Tseitin
@@ -618,7 +751,9 @@ A second header format moves the padding arithmetic into the core.
 fresh-variable index used by `npReductionFixed`.  The corresponding assembler
 only concatenates a constant prefix, the formula field, a constant separator,
 and the unary padding field; `dPolyTimeComputableClean_npReductionAssemblerPadded`
-proves that this assembler is a clean polynomial-time transducer, and
+proves that this assembler is a clean polynomial-time transducer, and the
+quantified second conjunct is packaged as
+`npReductionAssemblerPaddedComputable`.
 `npReductionPadded_mem_SAT_iff_accepts` transfers the SAT/NP semantic correctness
 through the assembly step.  The core
 remains an explicit computability obligation, but the end-to-end assembler no
@@ -630,11 +765,12 @@ route.  The packaged consequences include
 `NP_subset_PPoly_of_paddedHeader_obligations`, and
 `NPNotInPPoly_implies_SATNotInPPoly_of_paddedHeader_obligations`.
 
-`not_PEqualsNP_of_dag_obligations` packages the entire route: once the DAG
-transducers, the DTM/TM bridge, the SAT verifier realization, and the concrete
-lower bound are supplied, the conclusion `¬ PEqualsNP` follows.  These remain
-construction gaps, not axioms; the corresponding `Prop`s are uninstantiated in
-the canonical file.
+`not_PEqualsNP_of_dag_obligations` packages the entire route: once the remaining
+DAG verifier-core transducer, the DTM/TM bridge, the SAT verifier realization,
+and the concrete lower bound are supplied, the conclusion `¬ PEqualsNP`
+follows.  These remain construction gaps, not axioms; the corresponding `Prop`s
+are uninstantiated in the canonical file.  The DAG assembly transducer itself
+is no longer a gap: `dPolyTimeComputable_npReductionAssemblerDAG` is proved.
 
 Mathlib's `Computability/TuringMachine` files do contain a constructive chain
 from `Computable`/`Partrec` functions to TM2 and then TM1/TM0 machines, but the
@@ -642,6 +778,85 @@ pinned library has no theorem promoting that simulation to polynomial time and
 even states composition of polynomial-time TM2 computers as `proof_wanted`.
 For that reason the concrete `TM`/`PolyTimeComputable` model here remains the
 right place to discharge the Cook–Levin machine obligations explicitly.
+
+## Direct SAT verifier route: found obstruction
+
+The semantic split lemma `SATDirect.SATVerify_iff_parse_combined` was added:
+`SATVerify x cert = true` is equivalent to prefix-parsing the combined word
+`x ++ cert`, provided the parsed suffix is literally the original `cert` and
+has length `maxVar + 1`.  However, the strong machine obligation
+`SATVerifierTMExists` is **impossible as currently stated**.  A verifier sees
+only the concatenated word `x ++ cert`, so it cannot distinguish different
+splits of the same word.  The formal counterexample is
+`z = (Formula.var 0).encode ++ [true]`: it is accepted for the split
+`(Formula.var 0).encode, [true]`, but the same word with the split
+`[], z` has `SATVerify [] z = false`.  The theorem
+`not_SATVerifierTMExists` proves this contradiction using the defining
+correctness clause of any putative machine.
+
+Consequently, every downstream theorem that assumes `SATVerifierTMExists` is
+vacuous until the pair encoding is repaired.  A repaired encoding has now been
+added: `pairCode x y = code(x) ++ [false,true] ++ y`, where each instance bit is
+doubled (`false ↦ 00`, `true ↦ 11`), is injective
+(`PairCode.pairCode_injective2`), and has a left inverse on encoded pairs
+(`PairCode.decode_pairCode`).  `InNPPair` and `SATVerifierPairTMExists`
+restate the verifier obligations using this input format, and the easy
+packaging theorem `SATVerifierPairTMExists_implies_InNPPair_SAT` is proved.
+
+The surrounding P/NP infrastructure now has a parallel pair-coded layer:
+`NPPairClass`, `PEqualsNPPair`, `PairProjectionBridge`,
+`inP_subset_inNPPair`, `PEqualsNPPair_iff_inclusion`, and the concrete route
+`SATVerifierPairTMExists_implies_not_PEqualsNPPair`.  The projection bridge is
+no longer a new hypothesis: `DProjectTM` projects `pairCode x y` to `x` in
+polynomial time, and `PairProjectionBridge_of_obligations` derives the
+base-`TM` bridge from the already-standing `DTMPolyTimeBridge` and
+`ClosedPUnderReductions` hypotheses.  Consequently
+`SATVerifierPairTMExists_implies_not_PEqualsNPPair_of_obligations` gives the
+final contradiction from a repaired SAT verifier plus the two older machine
+obligations and `SATNotInPPoly`.
+
+The concrete verifier work is now isolated at the transducer level by
+`SATVerifierPairDTMExists`: it asks for a polynomial-time DTM computing a word
+which, on `pairCode x cert`, is `[true]` exactly when `SATVerify x cert` is
+true.  `SATVerifierPairDTMExists_implies_SATVerifierPairTMExists` transfers
+this to the concrete base-`TM` verifier using `DTMPolyTimeBridge` and
+`ClosedPUnderReductions`, and
+`SATVerifierPairDTMExists_implies_not_PEqualsNPPair_of_obligations` completes
+the contradiction route with `SATNotInPPoly`.  The first two pieces of the
+concrete transducer are now proved: `dPolyTimeComputable_pairProject` and
+`dPolyTimeComputable_pairSecond` recover the two components of `pairCode` with
+explicit finite-state transducers.  The certificate-length check has also been
+removed from the remaining obligation: `SATVerifyLoose` reads the assignment as
+a total `getD` function, is sound and complete for `SAT`.  The fixed-index
+lookup subroutine `dPolyTimeComputable_getD` is now proved for the transducer
+model, and `SATVerifierPairLooseDTMExists` isolates only the remaining
+decoded-formula evaluation bit.  The corresponding transfer theorems put `SAT`
+in `InNPPair` and complete
+the contradiction with `SATNotInPPoly`.  The two older bridge obligations still
+remain to be discharged.  Vendoring the external Cook--Levin development does
+not remove this obstruction: its verifier relation also depends on an explicit
+pair encoding, whereas the legacy obligations here concatenate bare words.
+
+A pure-data layer for the concrete evaluator is now in place.  `Formula.decorate`
+prefixes each formula node by its evaluated value, `Formula.checkTraceAux`
+checks the local gate equations and accumulates variable assignments, and
+`Formula.parseTraceFuel` recovers the underlying formula shape by ignoring the
+value bits.  The proved lemmas `checkTraceAux_decorate_partial`,
+`checkTraceAux_decorate_none`, `parseTraceFuel_decorate`, and
+`trace_certificate_complete` give both completeness of decorated certificates
+and a structurally parsed formula.  The derived lemma
+`trace_certificate_of_sat` packages this for `SAT`: every satisfiable encoded
+formula has a decorated certificate whose parsed formula is the original and
+whose checked root value is `true`.  This is still a data-level building block:
+the polynomial-time DTM that performs these checks on `pairCode x cert` has not
+yet been constructed, so `SATVerifierPairLooseDTMExists` remains explicit.
+
+For the original (bare-concatenation) class equality, the direct route is already
+formalized by `SATNotInPPoly_implies_not_PEqualsNP`: it applies the existing
+`NPNotInPPoly_implies_not_PEqualsNP` theorem to `⟨SAT, SATVerifierExists,
+SATNotInPPoly⟩`.  Thus the remaining concrete work can be aimed either at the
+parsed bare verifier required by `SATVerifierExists` or at the pair-coded
+transducer layer above.
 
 The question itself is *stated*, not proved or refuted — as expected for an
 open problem.
