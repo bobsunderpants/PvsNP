@@ -847,9 +847,48 @@ value bits.  The proved lemmas `checkTraceAux_decorate_partial`,
 and a structurally parsed formula.  The derived lemma
 `trace_certificate_of_sat` packages this for `SAT`: every satisfiable encoded
 formula has a decorated certificate whose parsed formula is the original and
-whose checked root value is `true`.  This is still a data-level building block:
-the polynomial-time DTM that performs these checks on `pairCode x cert` has not
-yet been constructed, so `SATVerifierPairLooseDTMExists` remains explicit.
+whose checked root value is `true`.  The exact soundness direction is also now
+proved: `parseTraceFuel_result_tag` and `parseTraceFuel_consumes` characterize the
+tag bits and fuel consumption of a successful parse, and
+`checkTraceAux_sound_aux` carries a concrete assignment through the recursive
+checker.  The packaged lemma `checkTraceAux_sound` shows that if the checker
+accepts a parsed trace with root value `true`, then the parsed formula is
+satisfiable.  This completes the data-level acceptance equivalence for decorated
+traces.  The predicate `SATVerifyTrace` packages those checks: it decodes `x`,
+parses the certificate, requires the parsed formula to match, and returns the
+checked root value.  `SATVerifyTrace_sound` and `SATVerifyTrace_complete` show
+that this predicate decides membership in `SAT`, with certificates bounded by
+`2 * x.length`; `trace_certificate_of_sat_bounded` supplies the required witness.
+The corresponding base-TM and transducer obligations are isolated as
+`SATVerifierPairTraceTMExists` and `SATVerifierPairTraceDTMExists`, with transfer
+theorems to `InNPPair SAT` and `¬ PEqualsNPPair`.  The polynomial-time DTM that
+performs these checks on `pairCode x cert` has not yet been constructed, so
+both DTM obligations remain explicit.  The original-route connection is also
+packaged: `PairTraceVerifierToBareBridge` isolates the machine-level conversion
+from the pair-coded trace verifier to the bare-concatenation verifier, and
+`not_PEqualsNP_of_pairTrace_obligations` combines that bridge with the trace DTM
+obligation and `SATNotInPPoly` to prove `¬ PEqualsNP`.
+
+A single-pass version of the trace checker is now promoted as well.
+`Formula.checkTraceAgainstFuel` walks the encoded formula and the decorated
+certificate together, so it avoids the separate parse/check passes used by
+`SATVerifyTrace`.  `checkTraceAgainstFuel_spec` relates a successful run to the
+structural parser and checker, and `checkTraceAgainstFuel_decorate` supplies the
+certificate-completeness direction.  The wrapper `SATVerifyDirect` accepts a
+decorated certificate with empty residual words, with proved soundness and a
+bounded completeness witness.  The corresponding obligations are packaged as
+`SATVerifierPairDirectTMExists` and `SATVerifierPairDirectDTMExists`, with
+transfer theorems to `InNPPair SAT`, `¬ PEqualsNPPair`, and, via
+`PairDirectVerifierToBareBridge`, the original `¬ PEqualsNP`.  The remaining
+machine construction is isolated as `SATDirectPairTransducerComputable`, i.e.
+`DPolyTimeComputable satVerifyDirectPairFun`; the proved lemma
+`SATDirectPairTransducerComputable_implies_SATVerifierPairDirectDTMExists`
+shows that this single transducer obligation discharges the direct DTM
+verifier, and `not_PEqualsNP_of_directTransducer` packages the original
+`¬ PEqualsNP` conclusion through that single obligation together with the
+existing bridge/closure hypotheses.  This is the pure-data core intended for
+the still-open concrete polynomial-time verifier construction; it does not by
+itself remove the DTM obligation.
 
 For the original (bare-concatenation) class equality, the direct route is already
 formalized by `SATNotInPPoly_implies_not_PEqualsNP`: it applies the existing

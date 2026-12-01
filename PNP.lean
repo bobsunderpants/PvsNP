@@ -23,6 +23,9 @@ import Mathlib.Order.Nat
 
 namespace PNP
 
+set_option maxHeartbeats 0
+set_option maxRecDepth 100000
+
 open Polynomial
 
 /-- A word over the binary alphabet. -/
@@ -10976,6 +10979,788 @@ lemma maxVar_lt_encode_length (f : Formula) : f.maxVar < f.encode.length := by
       simp [maxVar, encode]
       omega
 
+lemma parseTraceFuel_result_tag {n : Nat} {v b1 b2 : Bool} {rest w : Word} {f : Formula}
+    (h : parseTraceFuel n (v :: b1 :: b2 :: rest) = some (f, w)) :
+    (b1 = false ∧ b2 = false ∧ ∃ i : Nat, f = var i) ∨
+    (b1 = false ∧ b2 = true ∧ ∃ g : Formula, f = not g) ∨
+    (b1 = true ∧ b2 = false ∧ ∃ g h' : Formula, f = and g h') ∨
+    (b1 = true ∧ b2 = true ∧ ∃ g h' : Formula, f = or g h') := by
+  cases n with
+  | zero => simp [parseTraceFuel] at h
+  | succ n =>
+      cases b1 <;> cases b2 <;> simp [parseTraceFuel] at h
+      · cases hp : parseNat rest with
+        | none => simp [hp] at h
+        | some p =>
+            rcases p with ⟨i, rest'⟩
+            simp [hp] at h
+            rcases h with ⟨hfi, hrest⟩
+            subst f
+            subst rest'
+            exact Or.inl ⟨rfl, rfl, i, rfl⟩
+      · cases hp : parseTraceFuel n rest with
+        | none => simp [hp] at h
+        | some p =>
+            rcases p with ⟨g, rest'⟩
+            simp [hp] at h
+            rcases h with ⟨hfi, hrest⟩
+            subst f
+            subst rest'
+            exact Or.inr (Or.inl ⟨rfl, rfl, g, rfl⟩)
+      · cases hpF : parseTraceFuel n rest with
+        | none => simp [hpF] at h
+        | some p =>
+            rcases p with ⟨g, restF⟩
+            cases hpG : parseTraceFuel n restF with
+            | none => simp [hpF, hpG] at h
+            | some q =>
+                rcases q with ⟨g', restG⟩
+                simp [hpF, hpG] at h
+                rcases h with ⟨hfi, hrest⟩
+                subst f
+                subst restG
+                exact Or.inr (Or.inr (Or.inl ⟨rfl, rfl, g, g', rfl⟩))
+      · cases hpF : parseTraceFuel n rest with
+        | none => simp [hpF] at h
+        | some p =>
+            rcases p with ⟨g, restF⟩
+            cases hpG : parseTraceFuel n restF with
+            | none => simp [hpF, hpG] at h
+            | some q =>
+                rcases q with ⟨g', restG⟩
+                simp [hpF, hpG] at h
+                rcases h with ⟨hfi, hrest⟩
+                subst f
+                subst restG
+                exact Or.inr (Or.inr (Or.inr ⟨rfl, rfl, g, g', rfl⟩))
+
+lemma parseTraceFuel_consumes {n : Nat} {w : Word} :
+    ∀ (f : Formula) (w' : Word),
+      parseTraceFuel n w = some (f, w') → w'.length + 3 ≤ w.length := by
+  induction n generalizing w with
+  | zero => simp [parseTraceFuel]
+  | succ n ih =>
+      cases w with
+      | nil => simp [parseTraceFuel]
+      | cons b w =>
+          cases w with
+          | nil => simp [parseTraceFuel]
+          | cons t1 w =>
+              cases w with
+              | nil => simp [parseTraceFuel]
+              | cons t2 rest =>
+                  cases t1 <;> cases t2 <;> simp [parseTraceFuel]
+                  · intro f w' h
+                    cases hp : parseNat rest with
+                    | none => simp [hp] at h
+                    | some p =>
+                        rcases p with ⟨i, rest'⟩
+                        simp [hp] at h
+                        rcases h with ⟨hfi, hrest⟩
+                        subst f
+                        subst rest'
+                        have hspec := parseNat_spec hp
+                        simp [hspec, encodeNat_length]
+                  · intro f w' h
+                    cases hp : parseTraceFuel n rest with
+                    | none => simp [hp] at h
+                    | some p =>
+                        rcases p with ⟨g, rest'⟩
+                        simp [hp] at h
+                        rcases h with ⟨hfg, hrest⟩
+                        subst rest'
+                        have hg := ih g w' hp
+                        simp at hg ⊢
+                        omega
+                  · intro f w' h
+                    cases hpF : parseTraceFuel n rest with
+                    | none => simp [hpF] at h
+                    | some p =>
+                        rcases p with ⟨g, restF⟩
+                        cases hpG : parseTraceFuel n restF with
+                        | none => simp [hpF, hpG] at h
+                        | some q =>
+                            rcases q with ⟨g', restG⟩
+                            simp [hpF, hpG] at h
+                            rcases h with ⟨⟨hfg, hfg'⟩, hrest⟩
+                            subst restG
+                            have hF := ih g restF hpF
+                            have hG := ih g' w' hpG
+                            simp at hF hG ⊢
+                            omega
+                  · intro f w' h
+                    cases hpF : parseTraceFuel n rest with
+                    | none => simp [hpF] at h
+                    | some p =>
+                        rcases p with ⟨g, restF⟩
+                        cases hpG : parseTraceFuel n restF with
+                        | none => simp [hpF, hpG] at h
+                        | some q =>
+                            rcases q with ⟨g', restG⟩
+                            simp [hpF, hpG] at h
+                            rcases h with ⟨⟨hfg, hfg'⟩, hrest⟩
+                            subst restG
+                            have hF := ih g restF hpF
+                            have hG := ih g' w' hpG
+                            simp at hF hG ⊢
+                            omega
+
+lemma checkTraceAux_sound_aux (f : Formula) :
+    ∀ (n : Nat) (assign : Nat → Option Bool) (z wP wC : Word)
+      (v : Bool) (assign' : Nat → Option Bool),
+      parseTraceFuel n z = some (f, wP) →
+      checkTraceAux n assign z = some (v, wC, assign') →
+      (∀ i b, assign i = some b → assign' i = some b) ∧
+      ∃ a : Nat → Bool,
+        (∀ i b, assign' i = some b → a i = b) ∧
+        (∀ i, i ∈ f.vars → assign' i = some (a i)) ∧
+        v = f.eval a ∧
+        wC = wP := by
+  induction f with
+  | var i =>
+      intro n assign z wP wC v assign' hparse hrun
+      cases n with
+      | zero => simp [parseTraceFuel] at hparse
+      | succ n =>
+        cases z with
+        | nil =>
+            have hc := parseTraceFuel_consumes (n := n + 1) (w := []) (var i) wP hparse
+            simp at hc
+        | cons xv trace =>
+            cases trace with
+            | nil =>
+                have hc := parseTraceFuel_consumes (n := n + 1) (w := [xv]) (var i) wP hparse
+                simp at hc
+            | cons t1 trace =>
+                cases trace with
+                | nil =>
+                    have hc := parseTraceFuel_consumes (n := n + 1) (w := [xv, t1]) (var i) wP hparse
+                    simp at hc
+                | cons t2 rest0 =>
+                    cases t1 <;> cases t2
+                    · cases hp : parseNat rest0 with
+                      | none => simp [parseTraceFuel, hp] at hparse
+                      | some p =>
+                          rcases p with ⟨j, rest'⟩
+                          simp [parseTraceFuel, hp] at hparse
+                          rcases hparse with ⟨hji, hrest⟩
+                          subst j
+                          subst rest'
+                          cases hg : assign i with
+                          | none =>
+                              simp [checkTraceAux, hp, hg] at hrun
+                              rcases hrun with ⟨hxv, hwC, hassign⟩
+                              subst wC
+                              subst assign'
+                              refine ⟨?_, ?_⟩
+                              · intro k b hkb
+                                by_cases hki : k = i
+                                · subst k
+                                  simp [hg] at hkb
+                                · simpa [hki] using hkb
+                              · refine ⟨fun j => if j = i then xv else (assign j).getD false, ?_, ?_, ?_, rfl⟩
+                                · intro k b hkb
+                                  by_cases hki : k = i
+                                  · subst k
+                                    simpa using hkb
+                                  · simp [hki] at hkb
+                                    simpa [hki, hkb]
+                                · intro k hk
+                                  by_cases hki : k = i
+                                  · subst k
+                                    simp
+                                  · have : False := by
+                                      simpa [vars, hki] using hk
+                                    contradiction
+                                · simp [eval, hxv]
+                          | some b =>
+                              have hb : b = xv := by
+                                by_cases hbv : b = xv
+                                · exact hbv
+                                · simp [checkTraceAux, hp, hg, hbv] at hrun
+                              simp [checkTraceAux, hp, hg, hb] at hrun
+                              rcases hrun with ⟨hxv, hwC, hassign⟩
+                              subst wC
+                              subst assign'
+                              refine ⟨?_, ?_⟩
+                              · intro k c hkc
+                                exact hkc
+                              · refine ⟨fun j => (assign j).getD false, ?_, ?_, ?_, rfl⟩
+                                · intro k c hkc
+                                  simp [hkc]
+                                · intro k hk
+                                  have hki : k = i := by
+                                    simpa [vars] using hk
+                                  subst k
+                                  simp [hg]
+                                · simp [eval, hg, hb, hxv]
+                    · exfalso
+                      have htag := parseTraceFuel_result_tag (v := xv) (b1 := false) (b2 := true) (rest := rest0) (w := wP) (f := var i) hparse
+                      simpa using htag
+                    · exfalso
+                      have htag := parseTraceFuel_result_tag (v := xv) (b1 := true) (b2 := false) (rest := rest0) (w := wP) (f := var i) hparse
+                      simpa using htag
+                    · exfalso
+                      have htag := parseTraceFuel_result_tag (v := xv) (b1 := true) (b2 := true) (rest := rest0) (w := wP) (f := var i) hparse
+                      simpa using htag
+  | not f ih =>
+      intro n assign z wP wC v assign' hparse hrun
+      cases n with
+      | zero => simp [parseTraceFuel] at hparse
+      | succ n =>
+        cases z with
+        | nil =>
+            have hc := parseTraceFuel_consumes (n := n + 1) (w := []) (not f) wP hparse
+            simp at hc
+        | cons xv trace =>
+            cases trace with
+            | nil =>
+                have hc := parseTraceFuel_consumes (n := n + 1) (w := [xv]) (not f) wP hparse
+                simp at hc
+            | cons t1 trace =>
+                cases trace with
+                | nil =>
+                    have hc := parseTraceFuel_consumes (n := n + 1) (w := [xv, t1]) (not f) wP hparse
+                    simp at hc
+                | cons t2 rest0 =>
+                    cases t1 <;> cases t2
+                    · exfalso
+                      have htag := parseTraceFuel_result_tag (v := xv) (b1 := false) (b2 := false) (rest := rest0) (w := wP) (f := not f) hparse
+                      simpa using htag
+                    · cases hpF : parseTraceFuel n rest0 with
+                      | none => simp [parseTraceFuel, hpF] at hparse
+                      | some p =>
+                          rcases p with ⟨f', restF⟩
+                          simp [parseTraceFuel, hpF] at hparse
+                          rcases hparse with ⟨hff, hrestF⟩
+                          subst f'
+                          subst restF
+                          cases hc : checkTraceAux n assign rest0 with
+                          | none => simp [checkTraceAux, hc] at hrun
+                          | some p =>
+                              rcases p with ⟨fv, rest'', assignF⟩
+                              by_cases hxv : xv = (!fv)
+                              · simp [checkTraceAux, hc, hxv] at hrun
+                                rcases hrun with ⟨hxvv, hwC, hassign⟩
+                                rw [← hassign]
+                                rcases ih n assign rest0 wP rest'' fv assignF hpF hc with
+                                  ⟨hextF, a, haF, hcovF, hfv, hrest''⟩
+                                subst wC
+                                refine ⟨hextF, ?_⟩
+                                refine ⟨a, haF, ?_, ?_, hrest''⟩
+                                · intro k hk
+                                  exact hcovF k (by simpa [vars] using hk)
+                                · simp only [eval_not]
+                                  rw [hfv] at hxvv
+                                  cases v <;> simp_all
+                              · simp [checkTraceAux, hc, hxv] at hrun
+                    · exfalso
+                      have htag := parseTraceFuel_result_tag (v := xv) (b1 := true) (b2 := false) (rest := rest0) (w := wP) (f := not f) hparse
+                      simpa using htag
+                    · exfalso
+                      have htag := parseTraceFuel_result_tag (v := xv) (b1 := true) (b2 := true) (rest := rest0) (w := wP) (f := not f) hparse
+                      simpa using htag
+  | and f g ihf ihg =>
+      intro n assign z wP wC v assign' hparse hrun
+      cases n with
+      | zero => simp [parseTraceFuel] at hparse
+      | succ n =>
+        cases z with
+        | nil =>
+            have hc := parseTraceFuel_consumes (n := n + 1) (w := []) (and f g) wP hparse
+            simp at hc
+        | cons xv trace =>
+            cases trace with
+            | nil =>
+                have hc := parseTraceFuel_consumes (n := n + 1) (w := [xv]) (and f g) wP hparse
+                simp at hc
+            | cons t1 trace =>
+                cases trace with
+                | nil =>
+                    have hc := parseTraceFuel_consumes (n := n + 1) (w := [xv, t1]) (and f g) wP hparse
+                    simp at hc
+                | cons t2 rest0 =>
+                    cases t1 <;> cases t2
+                    · exfalso
+                      have htag := parseTraceFuel_result_tag (v := xv) (b1 := false) (b2 := false) (rest := rest0) (w := wP) (f := and f g) hparse
+                      simpa using htag
+                    · exfalso
+                      have htag := parseTraceFuel_result_tag (v := xv) (b1 := false) (b2 := true) (rest := rest0) (w := wP) (f := and f g) hparse
+                      simpa using htag
+                    · cases hpF : parseTraceFuel n rest0 with
+                      | none => simp [parseTraceFuel, hpF] at hparse
+                      | some p =>
+                          rcases p with ⟨f', restF⟩
+                          cases hpG : parseTraceFuel n restF with
+                          | none => simp [parseTraceFuel, hpF, hpG] at hparse
+                          | some q =>
+                              rcases q with ⟨g', restG⟩
+                              simp [parseTraceFuel, hpF, hpG] at hparse
+                              rcases hparse with ⟨⟨hff, hgg⟩, hrestG⟩
+                              subst f'
+                              subst g'
+                              subst restG
+                              cases hcF : checkTraceAux n assign rest0 with
+                              | none => simp [checkTraceAux, hcF] at hrun
+                              | some p =>
+                                  rcases p with ⟨fv, restF', assignF⟩
+                                  cases hcG : checkTraceAux n assignF restF' with
+                                  | none => simp [checkTraceAux, hcF, hcG] at hrun
+                                  | some q =>
+                                      rcases q with ⟨gv, restG', assignG⟩
+                                      by_cases hxv : xv = (fv && gv)
+                                      · simp [checkTraceAux, hcF, hcG, hxv] at hrun
+                                        rcases hrun with ⟨hxvv, hwC, hassign⟩
+                                        rw [← hassign]
+                                        rcases ihf n assign rest0 restF restF' fv assignF hpF hcF with
+                                          ⟨hextF, aF, haF, hcovF, hfv, hrestF'⟩
+                                        subst restF'
+                                        rcases ihg n assignF restF wP restG' gv assignG hpG hcG with
+                                          ⟨hextG, aG, haG, hcovG, hgv, hrestG'⟩
+                                        subst wC
+                                        refine ⟨?_, ?_⟩
+                                        · intro k b hkb
+                                          exact hextG k b (hextF k b hkb)
+                                        · refine ⟨aG, haG, ?_, ?_, hrestG'⟩
+                                          · intro k hk
+                                            have hkUnion : k ∈ f.vars ∪ g.vars := by
+                                              simpa [vars] using hk
+                                            by_cases hkF : k ∈ f.vars
+                                            · have hbF : assignF k = some (aF k) := hcovF k hkF
+                                              have hbG : assignG k = some (aF k) := hextG k (aF k) hbF
+                                              have hval : aG k = aF k := haG k (aF k) hbG
+                                              simpa [hval] using hbG
+                                            · have hkG : k ∈ g.vars := by
+                                                simpa [hkF] using hkUnion
+                                              exact hcovG k hkG
+                                          · have hagreeFG : ∀ k, k ∈ f.vars → aF k = aG k := by
+                                              intro k hkF
+                                              have hbF : assignF k = some (aF k) := hcovF k hkF
+                                              have hbG : assignG k = some (aF k) := hextG k (aF k) hbF
+                                              exact (haG k (aF k) hbG).symm
+                                            have hfvG : fv = f.eval aG := by
+                                              rw [hfv]
+                                              exact eval_eq_of_agree_on_vars_finset f hagreeFG
+                                            change v = (f.eval aG && g.eval aG)
+                                            rw [← hfvG, ← hgv]
+                                            exact hxvv.symm
+                                      · simp [checkTraceAux, hcF, hcG, hxv] at hrun
+                    · exfalso
+                      have htag := parseTraceFuel_result_tag (v := xv) (b1 := true) (b2 := true) (rest := rest0) (w := wP) (f := and f g) hparse
+                      simpa using htag
+  | or f g ihf ihg =>
+      intro n assign z wP wC v assign' hparse hrun
+      cases n with
+      | zero => simp [parseTraceFuel] at hparse
+      | succ n =>
+        cases z with
+        | nil =>
+            have hc := parseTraceFuel_consumes (n := n + 1) (w := []) (or f g) wP hparse
+            simp at hc
+        | cons xv trace =>
+            cases trace with
+            | nil =>
+                have hc := parseTraceFuel_consumes (n := n + 1) (w := [xv]) (or f g) wP hparse
+                simp at hc
+            | cons t1 trace =>
+                cases trace with
+                | nil =>
+                    have hc := parseTraceFuel_consumes (n := n + 1) (w := [xv, t1]) (or f g) wP hparse
+                    simp at hc
+                | cons t2 rest0 =>
+                    cases t1 <;> cases t2
+                    · exfalso
+                      have htag := parseTraceFuel_result_tag (v := xv) (b1 := false) (b2 := false) (rest := rest0) (w := wP) (f := or f g) hparse
+                      simpa using htag
+                    · exfalso
+                      have htag := parseTraceFuel_result_tag (v := xv) (b1 := false) (b2 := true) (rest := rest0) (w := wP) (f := or f g) hparse
+                      simpa using htag
+                    · exfalso
+                      have htag := parseTraceFuel_result_tag (v := xv) (b1 := true) (b2 := false) (rest := rest0) (w := wP) (f := or f g) hparse
+                      simpa using htag
+                    · cases hpF : parseTraceFuel n rest0 with
+                      | none => simp [parseTraceFuel, hpF] at hparse
+                      | some p =>
+                          rcases p with ⟨f', restF⟩
+                          cases hpG : parseTraceFuel n restF with
+                          | none => simp [parseTraceFuel, hpF, hpG] at hparse
+                          | some q =>
+                              rcases q with ⟨g', restG⟩
+                              simp [parseTraceFuel, hpF, hpG] at hparse
+                              rcases hparse with ⟨⟨hff, hgg⟩, hrestG⟩
+                              subst f'
+                              subst g'
+                              subst restG
+                              cases hcF : checkTraceAux n assign rest0 with
+                              | none => simp [checkTraceAux, hcF] at hrun
+                              | some p =>
+                                  rcases p with ⟨fv, restF', assignF⟩
+                                  cases hcG : checkTraceAux n assignF restF' with
+                                  | none => simp [checkTraceAux, hcF, hcG] at hrun
+                                  | some q =>
+                                      rcases q with ⟨gv, restG', assignG⟩
+                                      by_cases hxv : xv = (fv || gv)
+                                      · simp [checkTraceAux, hcF, hcG, hxv] at hrun
+                                        rcases hrun with ⟨hxvv, hwC, hassign⟩
+                                        rw [← hassign]
+                                        rcases ihf n assign rest0 restF restF' fv assignF hpF hcF with
+                                          ⟨hextF, aF, haF, hcovF, hfv, hrestF'⟩
+                                        subst restF'
+                                        rcases ihg n assignF restF wP restG' gv assignG hpG hcG with
+                                          ⟨hextG, aG, haG, hcovG, hgv, hrestG'⟩
+                                        subst wC
+                                        refine ⟨?_, ?_⟩
+                                        · intro k b hkb
+                                          exact hextG k b (hextF k b hkb)
+                                        · refine ⟨aG, haG, ?_, ?_, hrestG'⟩
+                                          · intro k hk
+                                            have hkUnion : k ∈ f.vars ∪ g.vars := by
+                                              simpa [vars] using hk
+                                            by_cases hkF : k ∈ f.vars
+                                            · have hbF : assignF k = some (aF k) := hcovF k hkF
+                                              have hbG : assignG k = some (aF k) := hextG k (aF k) hbF
+                                              have hval : aG k = aF k := haG k (aF k) hbG
+                                              simpa [hval] using hbG
+                                            · have hkG : k ∈ g.vars := by
+                                                simpa [hkF] using hkUnion
+                                              exact hcovG k hkG
+                                          · have hagreeFG : ∀ k, k ∈ f.vars → aF k = aG k := by
+                                              intro k hkF
+                                              have hbF : assignF k = some (aF k) := hcovF k hkF
+                                              have hbG : assignG k = some (aF k) := hextG k (aF k) hbF
+                                              exact (haG k (aF k) hbG).symm
+                                            have hfvG : fv = f.eval aG := by
+                                              rw [hfv]
+                                              exact eval_eq_of_agree_on_vars_finset f hagreeFG
+                                            change v = (f.eval aG || g.eval aG)
+                                            rw [← hfvG, ← hgv]
+                                            exact hxvv.symm
+                                      · simp [checkTraceAux, hcF, hcG, hxv] at hrun
+
+lemma checkTraceAux_sound {f : Formula} {n : Nat} {cert : Word} {v : Bool}
+    (hparse : parseTraceFuel n cert = some (f, []))
+    (assign'' : Nat → Option Bool)
+    (hrun : checkTraceAux n (fun _ : Nat => none) cert = some (v, [], assign'')) :
+    v = true → ∃ a : Nat → Bool, f.eval a = true := by
+  intro hv
+  rcases checkTraceAux_sound_aux f n (fun _ : Nat => none) cert [] [] v assign'' hparse hrun with
+    ⟨_, a, _, _, hval, _⟩
+  exact ⟨a, by simpa [hv] using hval⟩
+
+
+/-- Check a decorated trace directly against an encoded formula in one pass.
+    The result carries the unconsumed formula suffix, the unconsumed certificate
+    suffix, and the accumulated partial assignment. -/
+def checkTraceAgainstFuel : Nat → Word → Word → (Nat → Option Bool) →
+    Option (Bool × Word × Word × (Nat → Option Bool))
+  | 0, _, _, _ => none
+  | n + 1, false :: false :: xs, v :: false :: false :: cs, assign =>
+      match parseNat xs, parseNat cs with
+      | some (i, xs'), some (j, cs') =>
+          if h : i = j then
+            match assign i with
+            | none => some (v, xs', cs', fun k => if k = i then some v else assign k)
+            | some b => if b = v then some (v, xs', cs', assign) else none
+          else none
+      | _, _ => none
+  | n + 1, false :: true :: xs, v :: false :: true :: cs, assign =>
+      match checkTraceAgainstFuel n xs cs assign with
+      | some (fv, xs', cs', assign') =>
+          if v = !fv then some (v, xs', cs', assign') else none
+      | none => none
+  | n + 1, true :: false :: xs, v :: true :: false :: cs, assign =>
+      match checkTraceAgainstFuel n xs cs assign with
+      | some (fv, xs₁, cs₁, assign₁) =>
+          match checkTraceAgainstFuel n xs₁ cs₁ assign₁ with
+          | some (gv, xs', cs', assign') =>
+              if v = (fv && gv) then some (v, xs', cs', assign') else none
+          | none => none
+      | none => none
+  | n + 1, true :: true :: xs, v :: true :: true :: cs, assign =>
+      match checkTraceAgainstFuel n xs cs assign with
+      | some (fv, xs₁, cs₁, assign₁) =>
+          match checkTraceAgainstFuel n xs₁ cs₁ assign₁ with
+          | some (gv, xs', cs', assign') =>
+              if v = (fv || gv) then some (v, xs', cs', assign') else none
+          | none => none
+      | none => none
+  | _ + 1, _, _, _ => none
+
+lemma checkTraceAgainstFuel_spec :
+    ∀ (n : Nat) (x cert : Word) (assign : Nat → Option Bool)
+      (v : Bool) (xs cs : Word) (assign' : Nat → Option Bool),
+      checkTraceAgainstFuel n x cert assign = some (v, xs, cs, assign') →
+      ∃ f : Formula,
+        f.encode ++ xs = x ∧
+        parseTraceFuel n cert = some (f, cs) ∧
+        checkTraceAux n assign cert = some (v, cs, assign') := by
+  intro n
+  induction n with
+  | zero =>
+      intro x cert assign v xs cs assign' h
+      simp [checkTraceAgainstFuel] at h
+  | succ n ih =>
+      intro x cert assign v xs cs assign' h
+      cases x with
+      | nil => simp [checkTraceAgainstFuel] at h
+      | cons xb xrest =>
+          cases xrest with
+          | nil => simp [checkTraceAgainstFuel] at h
+          | cons xb' xs0 =>
+              cases xb <;> cases xb'
+              · -- variable node
+                cases cert with
+                | nil => simp [checkTraceAgainstFuel] at h
+                | cons vc crests =>
+                    cases crests with
+                    | nil => simp [checkTraceAgainstFuel] at h
+                    | cons tag1 c₂ =>
+                        cases tag1 with
+                        | true => simp [checkTraceAgainstFuel] at h
+                        | false =>
+                            cases c₂ with
+                            | nil => simp [checkTraceAgainstFuel] at h
+                            | cons tag2 crest =>
+                                cases tag2 with
+                                | true => simp [checkTraceAgainstFuel] at h
+                                | false =>
+                                    cases hxi : parseNat xs0 with
+                                    | none =>
+                                        simp [checkTraceAgainstFuel, hxi] at h
+                                    | some p =>
+                                        rcases p with ⟨i, xs'⟩
+                                        cases hci : parseNat crest with
+                                        | none =>
+                                            simp [checkTraceAgainstFuel, hxi, hci] at h
+                                        | some q =>
+                                            rcases q with ⟨j, cs'⟩
+                                            have hxsp := parseNat_spec hxi
+                                            cases hgi : assign i with
+                                            | none =>
+                                                simp [checkTraceAgainstFuel, hxi, hci, hgi] at h
+                                                rcases h with ⟨hi, hv, hxs'', hcs'', hassign''⟩
+                                                subst j
+                                                subst hv
+                                                subst xs
+                                                subst cs
+                                                subst assign'
+                                                refine ⟨var i, ?_, ?_, ?_⟩
+                                                · simp [encode, hxsp]
+                                                · simp [parseTraceFuel, hxi, hci]
+                                                · simp [checkTraceAux, hxi, hci, hgi]
+                                            | some b =>
+                                                by_cases hb : b = vc
+                                                · simp [checkTraceAgainstFuel, hxi, hci, hgi, hb] at h
+                                                  rcases h with ⟨hi, hv, hxs'', hcs'', hassign''⟩
+                                                  subst j
+                                                  subst hv
+                                                  subst xs
+                                                  subst cs
+                                                  subst assign'
+                                                  refine ⟨var i, ?_, ?_, ?_⟩
+                                                  · simp [encode, hxsp]
+                                                  · simp [parseTraceFuel, hxi, hci]
+                                                  · simp [checkTraceAux, hxi, hci, hgi, hb]
+                                                · simp [checkTraceAgainstFuel, hxi, hci, hgi, hb] at h
+              · -- negation node
+                cases cert with
+                | nil => simp [checkTraceAgainstFuel] at h
+                | cons vc crests =>
+                    cases crests with
+                    | nil => simp [checkTraceAgainstFuel] at h
+                    | cons tag1 c₂ =>
+                        cases tag1 with
+                        | true => simp [checkTraceAgainstFuel] at h
+                        | false =>
+                            cases c₂ with
+                            | nil => simp [checkTraceAgainstFuel] at h
+                            | cons tag2 crest =>
+                                cases tag2 with
+                                | false => simp [checkTraceAgainstFuel] at h
+                                | true =>
+                                    cases hrec0 : checkTraceAgainstFuel n xs0 crest assign with
+                                    | none =>
+                                        simp [checkTraceAgainstFuel, hrec0] at h
+                                    | some p =>
+                                        rcases p with ⟨fv, xs₁, cs₁, assign₁⟩
+                                        simp [checkTraceAgainstFuel, hrec0] at h
+                                        rcases h with ⟨hvf, hxs', hcs', hassign'⟩
+                                        subst xs
+                                        subst v
+                                        rcases hassign' with ⟨hcsEq, hassignEq⟩
+                                        subst cs
+                                        subst assign'
+                                        rcases ih xs0 crest assign fv xs₁ cs₁ assign₁ hrec0 with
+                                          ⟨f, hfenc, hparse, hcheck⟩
+                                        refine ⟨not f, ?_, ?_, ?_⟩
+                                        · simpa [encode] using congrArg (fun w : Word => false :: true :: w) hfenc
+                                        · simpa [parseTraceFuel, hparse]
+                                        · simp [checkTraceAux, hcheck, hvf]
+              · -- conjunction node
+                cases cert with
+                | nil => simp [checkTraceAgainstFuel] at h
+                | cons vc crests =>
+                    cases crests with
+                    | nil => simp [checkTraceAgainstFuel] at h
+                    | cons tag1 c₂ =>
+                        cases tag1 with
+                        | false => simp [checkTraceAgainstFuel] at h
+                        | true =>
+                            cases c₂ with
+                            | nil => simp [checkTraceAgainstFuel] at h
+                            | cons tag2 crest =>
+                                cases tag2 with
+                                | true => simp [checkTraceAgainstFuel] at h
+                                | false =>
+                                    cases hrecF0 : checkTraceAgainstFuel n xs0 crest assign with
+                                    | none =>
+                                        simp [checkTraceAgainstFuel, hrecF0] at h
+                                    | some p =>
+                                        rcases p with ⟨fv, xs₁, cs₁, assign₁⟩
+                                        cases hrecG0 : checkTraceAgainstFuel n xs₁ cs₁ assign₁ with
+                                        | none =>
+                                            simp [checkTraceAgainstFuel, hrecF0, hrecG0] at h
+                                        | some q =>
+                                            rcases q with ⟨gv, xs₂, cs₂, assign₂⟩
+                                            simp [checkTraceAgainstFuel, hrecF0, hrecG0] at h
+                                            rcases h with ⟨hvf, hxs', hcs', hassign'⟩
+                                            subst xs
+                                            subst v
+                                            rcases hassign' with ⟨hcsEq, hassignEq⟩
+                                            subst cs
+                                            subst assign'
+                                            rcases ih xs0 crest assign fv xs₁ cs₁ assign₁ hrecF0 with
+                                              ⟨f, hfenc, hparseF, hcheckF⟩
+                                            rcases ih xs₁ cs₁ assign₁ gv xs₂ cs₂ assign₂ hrecG0 with
+                                              ⟨g, hgenc, hparseG, hcheckG⟩
+                                            refine ⟨and f g, ?_, ?_, ?_⟩
+                                            · rw [encode]
+                                              simp only [List.append_assoc]
+                                              rw [hgenc, hfenc]
+                                              rfl
+                                            · simp [parseTraceFuel, hparseF, hparseG]
+                                            · simp [checkTraceAux, hcheckF, hcheckG, hvf]
+              · -- disjunction node
+                cases cert with
+                | nil => simp [checkTraceAgainstFuel] at h
+                | cons vc crests =>
+                    cases crests with
+                    | nil => simp [checkTraceAgainstFuel] at h
+                    | cons tag1 c₂ =>
+                        cases tag1 with
+                        | false => simp [checkTraceAgainstFuel] at h
+                        | true =>
+                            cases c₂ with
+                            | nil => simp [checkTraceAgainstFuel] at h
+                            | cons tag2 crest =>
+                                cases tag2 with
+                                | false => simp [checkTraceAgainstFuel] at h
+                                | true =>
+                                    cases hrecF0 : checkTraceAgainstFuel n xs0 crest assign with
+                                    | none =>
+                                        simp [checkTraceAgainstFuel, hrecF0] at h
+                                    | some p =>
+                                        rcases p with ⟨fv, xs₁, cs₁, assign₁⟩
+                                        cases hrecG0 : checkTraceAgainstFuel n xs₁ cs₁ assign₁ with
+                                        | none =>
+                                            simp [checkTraceAgainstFuel, hrecF0, hrecG0] at h
+                                        | some q =>
+                                            rcases q with ⟨gv, xs₂, cs₂, assign₂⟩
+                                            simp [checkTraceAgainstFuel, hrecF0, hrecG0] at h
+                                            rcases h with ⟨hvf, hxs', hcs', hassign'⟩
+                                            subst xs
+                                            subst v
+                                            rcases hassign' with ⟨hcsEq, hassignEq⟩
+                                            subst cs
+                                            subst assign'
+                                            rcases ih xs0 crest assign fv xs₁ cs₁ assign₁ hrecF0 with
+                                              ⟨f, hfenc, hparseF, hcheckF⟩
+                                            rcases ih xs₁ cs₁ assign₁ gv xs₂ cs₂ assign₂ hrecG0 with
+                                              ⟨g, hgenc, hparseG, hcheckG⟩
+                                            refine ⟨or f g, ?_, ?_, ?_⟩
+                                            · rw [encode]
+                                              simp only [List.append_assoc]
+                                              rw [hgenc, hfenc]
+                                              rfl
+                                            · simp [parseTraceFuel, hparseF, hparseG]
+                                            · simp [checkTraceAux, hcheckF, hcheckG, hvf]
+
+lemma checkTraceAgainstFuel_decorate (f : Formula) (a : Nat → Bool) :
+    ∀ (n : Nat) (xs cs : Word) (assign : Nat → Option Bool),
+      (decorate f a).length ≤ n →
+      (∀ i, assign i = none ∨ assign i = some (a i)) →
+      ∃ assign' : Nat → Option Bool,
+        checkTraceAgainstFuel n (f.encode ++ xs) (decorate f a ++ cs) assign =
+          some (f.eval a, xs, cs, assign') ∧
+        ∀ i, assign' i = none ∨ assign' i = some (a i) := by
+  induction f with
+  | var i =>
+      intro n xs cs assign hn hagree
+      cases n with
+      | zero => simp [decorate] at hn
+      | succ n =>
+          cases hget : assign i with
+          | none =>
+              refine ⟨fun k => if k = i then some (a i) else assign k, ?_, ?_⟩
+              · simp [checkTraceAgainstFuel, encode, decorate, parseNat_encodeNat, hget]
+              · intro k
+                by_cases hki : k = i
+                · subst k
+                  simp
+                · simpa [hki] using hagree k
+          | some b =>
+              have hb : b = a i := by
+                rcases hagree i with hnone | hsome
+                · simp [hget] at hnone
+                · simpa [hget] using hsome
+              refine ⟨assign, ?_, hagree⟩
+              simp [checkTraceAgainstFuel, encode, decorate, parseNat_encodeNat, hget, hb]
+  | not f ih =>
+      intro n xs cs assign hn hagree
+      cases n with
+      | zero => simp [decorate] at hn
+      | succ n =>
+          have hf : (decorate f a).length ≤ n := by
+            simp [decorate] at hn
+            omega
+          rcases ih n xs cs assign hf hagree with ⟨assign', hrun, hagree'⟩
+          refine ⟨assign', ?_, hagree'⟩
+          simp [checkTraceAgainstFuel, encode, decorate, eval, hrun]
+  | and f g ihf ihg =>
+      intro n xs cs assign hn hagree
+      cases n with
+      | zero => simp [decorate] at hn
+      | succ n =>
+          have hf : (decorate f a).length ≤ n := by
+            simp [decorate] at hn
+            omega
+          have hg : (decorate g a).length ≤ n := by
+            simp [decorate] at hn
+            omega
+          rcases ihf n (g.encode ++ xs) (g.decorate a ++ cs) assign hf hagree with
+            ⟨assignF, hrunF, hagreeF⟩
+          rcases ihg n xs cs assignF hg hagreeF with
+            ⟨assign', hrunG, hagree'⟩
+          refine ⟨assign', ?_, hagree'⟩
+          simp [checkTraceAgainstFuel, encode, decorate, eval, hrunF, hrunG]
+  | or f g ihf ihg =>
+      intro n xs cs assign hn hagree
+      cases n with
+      | zero => simp [decorate] at hn
+      | succ n =>
+          have hf : (decorate f a).length ≤ n := by
+            simp [decorate] at hn
+            omega
+          have hg : (decorate g a).length ≤ n := by
+            simp [decorate] at hn
+            omega
+          rcases ihf n (g.encode ++ xs) (g.decorate a ++ cs) assign hf hagree with
+            ⟨assignF, hrunF, hagreeF⟩
+          rcases ihg n xs cs assignF hg hagreeF with
+            ⟨assign', hrunG, hagree'⟩
+          refine ⟨assign', ?_, hagree'⟩
+          simp [checkTraceAgainstFuel, encode, decorate, eval, hrunF, hrunG]
+
 end Formula
 
 /-- SAT as a language of encoded satisfiable formulas. -/
@@ -10999,6 +11784,98 @@ lemma trace_certificate_of_sat {x : Word} (hx : x ∈ (SAT : Language)) :
     refine ⟨assign, ?_⟩
     simpa [ha] using hrun
 
+
+lemma Formula.decorate_length_le_twice_encode (f : Formula) (a : Nat → Bool) :
+    (Formula.decorate f a).length ≤ f.encode.length + f.encode.length := by
+  induction f with
+  | var i =>
+      simp [Formula.decorate, Formula.encode]
+  | not f ih =>
+      simp [Formula.decorate, Formula.encode]
+      omega
+  | and f g ihf ihg =>
+      simp [Formula.decorate, Formula.encode]
+      omega
+  | or f g ihf ihg =>
+      simp [Formula.decorate, Formula.encode]
+      omega
+
+lemma trace_certificate_of_sat_bounded {x : Word} (hx : x ∈ (SAT : Language)) :
+    ∃ (f : Formula) (cert : Word),
+      f.encode = x ∧
+      Formula.parseTraceFuel cert.length cert = some (f, []) ∧
+      cert.length ≤ 2 * x.length ∧
+      ∃ assign : Nat → Option Bool,
+        Formula.checkTraceAux cert.length (fun _ : Nat => none) cert =
+          some (true, [], assign) := by
+  simp only [SAT, Set.mem_setOf_eq] at hx
+  rcases hx with ⟨f, hfx, a, ha⟩
+  refine ⟨f, Formula.decorate f a, hfx, ?_, ?_, ?_⟩
+  · simpa using Formula.parseTraceFuel_decorate f a (Formula.decorate f a).length [] le_rfl
+  · rw [← hfx]
+    simpa [Nat.mul_comm, Nat.mul_left_comm, Nat.mul_assoc, two_mul]
+      using Formula.decorate_length_le_twice_encode f a
+  · rcases Formula.checkTraceAux_decorate_none f a with ⟨assign, hrun⟩
+    refine ⟨assign, ?_⟩
+    simpa [ha] using hrun
+
+/-- A concrete verifier predicate for pair-coded decorated certificates.  It
+    checks that the parsed trace is exactly the decoded formula and that the
+    checker accepts it with root value `true`. -/
+def SATVerifyTrace (x cert : Word) : Bool :=
+  match Formula.decodeComp x with
+  | none => false
+  | some f =>
+      match Formula.parseTraceFuel cert.length cert with
+      | some (g, []) =>
+          if g = f then
+            match Formula.checkTraceAux cert.length (fun _ : Nat => none) cert with
+            | some (v, [], _) => v
+            | _ => false
+          else false
+      | _ => false
+
+lemma SATVerifyTrace_sound {x cert : Word} (h : SATVerifyTrace x cert = true) :
+    x ∈ SAT := by
+  unfold SATVerifyTrace at h
+  cases hdec : Formula.decodeComp x with
+  | none => simp [hdec] at h
+  | some f =>
+      cases hparse : Formula.parseTraceFuel cert.length cert with
+      | none => simp [hdec, hparse] at h
+      | some p =>
+          rcases p with ⟨g, rest⟩
+          cases rest with
+          | nil =>
+              by_cases hgf : g = f
+              · simp [hdec, hparse, hgf] at h
+                cases hcheck : Formula.checkTraceAux cert.length (fun _ : Nat => none) cert with
+                | none => simp [hdec, hparse, hgf, hcheck] at h
+                | some q =>
+                    rcases q with ⟨v, restC, assign⟩
+                    cases restC with
+                    | nil =>
+                        have hv : v = true := by simpa [hdec, hparse, hgf, hcheck] using h
+                        have hsat : ∃ a : Nat → Bool, g.eval a = true :=
+                          Formula.checkTraceAux_sound hparse assign (by simpa [hcheck]) hv
+                        subst g
+                        have hfx : f.encode = x := Formula.decodeComp_spec hdec
+                        rcases hsat with ⟨a, ha⟩
+                        change ∃ g : Formula, g.encode = x ∧ ∃ a : Nat → Bool, g.eval a = true
+                        exact ⟨f, hfx, a, ha⟩
+                    | cons b bs => simp [hdec, hparse, hgf, hcheck] at h
+              · simp [hdec, hparse, hgf] at h
+          | cons b bs => simp [hdec, hparse] at h
+
+lemma SATVerifyTrace_complete {x : Word} (hx : x ∈ SAT) :
+    ∃ cert : Word, cert.length ≤ 2 * x.length ∧ SATVerifyTrace x cert = true := by
+  rcases trace_certificate_of_sat_bounded hx with
+    ⟨f, cert, hfx, hparse, hlen, hrest⟩
+  rcases hrest with ⟨assign, hcheck⟩
+  refine ⟨cert, hlen, ?_⟩
+  unfold SATVerifyTrace
+  rw [← hfx, Formula.decodeComp_encode]
+  simp [hparse, hcheck]
 
 lemma Formula.encode_length_and_var (f : Formula) (k : Nat) :
     (Formula.and f (Formula.var k)).encode.length = f.encode.length + k + 5 := by
@@ -41446,6 +42323,114 @@ theorem SATVerifierPairLooseDTMExists_implies_not_PEqualsNPPair_of_obligations
 
 
 
+-- -----------------------------------------------------------------------------
+-- A trace-certificate verifier for the pair-coded NP layer
+-- -----------------------------------------------------------------------------
+
+namespace PNP
+
+/-- The polynomial bound `n ↦ 2n`, used for decorated trace certificates. -/
+noncomputable def twiceBound : TimeBound := Polynomial.C 2 * Polynomial.X
+
+lemma twiceBound_eval (n : Nat) : twiceBound.eval n = 2 * n := by
+  simp [twiceBound]
+
+/-- The base-TM verifier obligation for the decorated trace checker. -/
+def SATVerifierPairTraceTMExists : Prop :=
+  ∃ (V : TM) (p : TimeBound),
+    (∀ x cert : Word,
+      halted V (run V (p.eval (pairCode x cert).length) (init V (pairCode x cert))) = true) ∧
+    ∀ x cert : Word,
+      acceptsIn V (pairCode x cert) (p.eval (pairCode x cert).length) = true ↔
+        SATVerifyTrace x cert = true
+
+theorem SATVerifierPairTraceTMExists_implies_InNPPair_SAT :
+    SATVerifierPairTraceTMExists → InNPPair SAT := by
+  intro h
+  rcases h with ⟨V, p, hhalt, hcorrect⟩
+  refine ⟨V, p, twiceBound, ?_, ?_⟩
+  · exact hhalt
+  · intro x
+    constructor
+    · intro hx
+      rcases SATVerifyTrace_complete hx with ⟨cert, hlen, hacc⟩
+      refine ⟨cert, ?_, ?_⟩
+      · simpa [twiceBound_eval] using hlen
+      · exact (hcorrect x cert).2 hacc
+    · rintro ⟨cert, hlen, hacc⟩
+      exact SATVerifyTrace_sound ((hcorrect x cert).1 hacc)
+
+theorem SATVerifierPairTraceTMExists_implies_not_PEqualsNPPair
+    (hproj : PairProjectionBridge) (hver : SATVerifierPairTraceTMExists) :
+    SATNotInPPoly → ¬ PEqualsNPPair := by
+  intro hlow hEq
+  have hIncl : ∀ L : Language, InNPPair L → InP L :=
+    (PEqualsNPPair_iff_inclusion hproj).1 hEq
+  have hSAT : InP SAT := hIncl SAT (SATVerifierPairTraceTMExists_implies_InNPPair_SAT hver)
+  exact hlow (P_subset_PPoly_unconditional SAT hSAT)
+
+/-- The transducer-level verifier obligation for the decorated trace checker. -/
+def SATVerifierPairTraceDTMExists : Prop :=
+  ∃ f : Word → Word,
+    DPolyTimeComputable f ∧
+    ∀ x cert : Word,
+      f (pairCode x cert) = if SATVerifyTrace x cert then ([true] : Word) else [false]
+
+theorem SATVerifierPairTraceDTMExists_implies_SATVerifierPairTraceTMExists
+    (hbridge : DTMPolyTimeBridge) (hclosed : ClosedPUnderReductions) :
+    SATVerifierPairTraceDTMExists → SATVerifierPairTraceTMExists := by
+  rintro ⟨f, hfD, hf⟩
+  have hfP : PolyTimeComputable f := (hbridge f).1 hfD
+  let L : Language := {z | f z ∈ firstBitTrueLanguage}
+  have hred : Reducible L firstBitTrueLanguage := by
+    refine ⟨f, hfP, ?_⟩
+    intro z
+    rfl
+  rcases hclosed L firstBitTrueLanguage inP_firstBitTrueLanguage hred with
+    ⟨V, r, hhalt, hmem⟩
+  refine ⟨V, r, ?_, ?_⟩
+  · intro x cert
+    exact hhalt (pairCode x cert)
+  · intro x cert
+    let z := pairCode x cert
+    have hViff : acceptsIn V z (r.eval z.length) = true ↔ z ∈ L := by
+      simpa [z] using hmem z
+    have hiff : acceptsIn V z (r.eval z.length) = true ↔ SATVerifyTrace x cert = true := by
+      rw [hViff]
+      dsimp [z, L, firstBitTrueLanguage]
+      rw [hf x cert]
+      cases h : SATVerifyTrace x cert <;> simp [h]
+    simpa [z] using hiff
+
+theorem SATVerifierPairTraceDTMExists_implies_not_PEqualsNPPair_of_obligations
+    (hbridge : DTMPolyTimeBridge) (hclosed : ClosedPUnderReductions)
+    (hver : SATVerifierPairTraceDTMExists) :
+    SATNotInPPoly → ¬ PEqualsNPPair := by
+  exact SATVerifierPairTraceTMExists_implies_not_PEqualsNPPair
+    (PairProjectionBridge_of_obligations hbridge hclosed)
+    (SATVerifierPairTraceDTMExists_implies_SATVerifierPairTraceTMExists hbridge hclosed hver)
+
+/-- An explicit machine-level bridge from the pair-coded trace verifier to the
+    bare-concatenation verifier used by the original `PEqualsNP` route.  It is
+    kept as a hypothesis because constructing it requires a polynomial-time
+    transducer that recovers the SAT formula prefix from `x ++ cert` and emits
+    `pairCode x cert`; the pair separator is not present in the bare encoding. -/
+def PairTraceVerifierToBareBridge : Prop :=
+  SATVerifierPairTraceTMExists → SATVerifierTMExists
+
+/-- Connect the pair-coded trace verifier back to the original contradiction. -/
+theorem not_PEqualsNP_of_pairTrace_obligations
+    (hbridge : DTMPolyTimeBridge) (hclosed : ClosedPUnderReductions)
+    (hconvert : PairTraceVerifierToBareBridge)
+    (hver : SATVerifierPairTraceDTMExists) :
+    SATNotInPPoly → ¬ PEqualsNP := by
+  intro hlow
+  have hpairTM : SATVerifierPairTraceTMExists :=
+    SATVerifierPairTraceDTMExists_implies_SATVerifierPairTraceTMExists
+      hbridge hclosed hver
+  exact SATNotInPPoly_implies_not_PEqualsNP
+    (SATVerifierTMExists_implies_SATVerifierExists (hconvert hpairTM)) hlow
+
 -- Fixed-index assignment lookup transducer
 namespace PNP
 
@@ -42749,5 +43734,192 @@ theorem DLookupTM_pair_halted (i : Nat) (cert : Word) :
     simp [DLookup_halted_eq, DLookupState.done]
   · rw [Drun_DLookupTM_pair_pos i (Nat.pos_of_ne_zero hi) cert]
     simp [DLookup_halted_eq, DLookupState.done]
+
+
+/-- A direct verifier for decorated certificates: it walks the encoded formula
+    and the certificate together, checking local constraints while accumulating
+    variable assignments. -/
+def SATVerifyDirect (x cert : Word) : Bool :=
+  match Formula.decodeComp x with
+  | none => false
+  | some _ =>
+      match Formula.checkTraceAgainstFuel cert.length x cert (fun _ : Nat => none) with
+      | some (v, [], [], _) => v
+      | _ => false
+
+lemma SATVerifyDirect_sound {x cert : Word} (h : SATVerifyDirect x cert = true) :
+    x ∈ SAT := by
+  unfold SATVerifyDirect at h
+  cases hdec : Formula.decodeComp x with
+  | none => simp [hdec] at h
+  | some f =>
+      simp [hdec] at h
+      generalize hr : Formula.checkTraceAgainstFuel cert.length x cert
+          (fun _ : Nat => none) = r at h
+      cases r with
+      | none => simp at h
+      | some p =>
+          rcases p with ⟨v, xs, cs, assign⟩
+          cases xs with
+          | nil =>
+              cases cs with
+              | nil =>
+                  simp at h
+                  subst v
+                  rcases Formula.checkTraceAgainstFuel_spec cert.length x cert
+                      (fun _ : Nat => none) true [] [] assign (by simpa using hr) with
+                    ⟨g, hgenc, hgparse, hgcheck⟩
+                  simp at hgenc
+                  subst x
+                  rcases Formula.checkTraceAux_sound hgparse assign hgcheck rfl with ⟨a, ha⟩
+                  refine ⟨g, rfl, a, ?_⟩
+                  simpa using ha
+              | cons c cs' => simp at h
+          | cons x' xs' => simp at h
+
+lemma SATVerifyDirect_complete {x : Word} (hx : x ∈ SAT) :
+    ∃ cert : Word, cert.length ≤ 2 * x.length ∧ SATVerifyDirect x cert = true := by
+  rcases hx with ⟨f, hfx, a, ha⟩
+  subst x
+  let cert := Formula.decorate f a
+  refine ⟨cert, ?_, ?_⟩
+  · simpa [cert, Nat.mul_comm, Nat.mul_left_comm, Nat.mul_assoc, two_mul]
+      using Formula.decorate_length_le_twice_encode f a
+  · unfold SATVerifyDirect
+    rw [Formula.decodeComp_encode]
+    rcases Formula.checkTraceAgainstFuel_decorate f a cert.length [] []
+        (fun _ : Nat => none) (by simp [cert]) (by intro i; simp) with
+      ⟨assign', hrun, hagree'⟩
+    have hrun' : Formula.checkTraceAgainstFuel cert.length f.encode cert
+        (fun _ : Nat => none) = some (f.eval a, [], [], assign') := by
+      simpa [cert] using hrun
+    simp [hrun', ha]
+
+
+/-- The base-TM verifier obligation for the single-pass checker. -/
+def SATVerifierPairDirectTMExists : Prop :=
+  ∃ (V : TM) (p : TimeBound),
+    (∀ x cert : Word,
+      halted V (run V (p.eval (pairCode x cert).length) (init V (pairCode x cert))) = true) ∧
+    ∀ x cert : Word,
+      acceptsIn V (pairCode x cert) (p.eval (pairCode x cert).length) = true ↔
+        SATVerifyDirect x cert = true
+
+theorem SATVerifierPairDirectTMExists_implies_InNPPair_SAT :
+    SATVerifierPairDirectTMExists → InNPPair SAT := by
+  intro h
+  rcases h with ⟨V, p, hhalt, hcorrect⟩
+  refine ⟨V, p, twiceBound, ?_, ?_⟩
+  · exact hhalt
+  · intro x
+    constructor
+    · intro hx
+      rcases SATVerifyDirect_complete hx with ⟨cert, hlen, hacc⟩
+      refine ⟨cert, ?_, ?_⟩
+      · simpa [twiceBound_eval] using hlen
+      · exact (hcorrect x cert).2 hacc
+    · rintro ⟨cert, hlen, hacc⟩
+      exact SATVerifyDirect_sound ((hcorrect x cert).1 hacc)
+
+theorem SATVerifierPairDirectTMExists_implies_not_PEqualsNPPair
+    (hproj : PairProjectionBridge) (hver : SATVerifierPairDirectTMExists) :
+    SATNotInPPoly → ¬ PEqualsNPPair := by
+  intro hlow hEq
+  have hIncl : ∀ L : Language, InNPPair L → InP L :=
+    (PEqualsNPPair_iff_inclusion hproj).1 hEq
+  have hSAT : InP SAT := hIncl SAT
+    (SATVerifierPairDirectTMExists_implies_InNPPair_SAT hver)
+  exact hlow (P_subset_PPoly_unconditional SAT hSAT)
+
+/-- The transducer-level obligation for the single-pass checker. -/
+def SATVerifierPairDirectDTMExists : Prop :=
+  ∃ f : Word → Word,
+    DPolyTimeComputable f ∧
+    ∀ x cert : Word,
+      f (pairCode x cert) = if SATVerifyDirect x cert then ([true] : Word) else [false]
+
+theorem SATVerifierPairDirectDTMExists_implies_SATVerifierPairDirectTMExists
+    (hbridge : DTMPolyTimeBridge) (hclosed : ClosedPUnderReductions) :
+    SATVerifierPairDirectDTMExists → SATVerifierPairDirectTMExists := by
+  rintro ⟨f, hfD, hf⟩
+  have hfP : PolyTimeComputable f := (hbridge f).1 hfD
+  let L : Language := {z | f z ∈ firstBitTrueLanguage}
+  have hred : Reducible L firstBitTrueLanguage := by
+    refine ⟨f, hfP, ?_⟩
+    intro z
+    rfl
+  rcases hclosed L firstBitTrueLanguage inP_firstBitTrueLanguage hred with
+    ⟨V, r, hhalt, hmem⟩
+  refine ⟨V, r, ?_, ?_⟩
+  · intro x cert
+    exact hhalt (pairCode x cert)
+  · intro x cert
+    let z := pairCode x cert
+    have hViff : acceptsIn V z (r.eval z.length) = true ↔ z ∈ L := by
+      simpa [z] using hmem z
+    have hiff : acceptsIn V z (r.eval z.length) = true ↔ SATVerifyDirect x cert = true := by
+      rw [hViff]
+      dsimp [z, L, firstBitTrueLanguage]
+      rw [hf x cert]
+      cases h : SATVerifyDirect x cert <;> simp [h]
+    simpa [z] using hiff
+
+theorem SATVerifierPairDirectDTMExists_implies_not_PEqualsNPPair_of_obligations
+    (hbridge : DTMPolyTimeBridge) (hclosed : ClosedPUnderReductions)
+    (hver : SATVerifierPairDirectDTMExists) :
+    SATNotInPPoly → ¬ PEqualsNPPair := by
+  exact SATVerifierPairDirectTMExists_implies_not_PEqualsNPPair
+    (PairProjectionBridge_of_obligations hbridge hclosed)
+    (SATVerifierPairDirectDTMExists_implies_SATVerifierPairDirectTMExists
+      hbridge hclosed hver)
+
+/-- A machine-level bridge from the pair-coded single-pass verifier back to the
+    bare-concatenation verifier used by the original `PEqualsNP` route. -/
+def PairDirectVerifierToBareBridge : Prop :=
+  SATVerifierPairDirectTMExists → SATVerifierTMExists
+
+theorem not_PEqualsNP_of_pairDirect_obligations
+    (hbridge : DTMPolyTimeBridge) (hclosed : ClosedPUnderReductions)
+    (hconvert : PairDirectVerifierToBareBridge)
+    (hver : SATVerifierPairDirectDTMExists) :
+    SATNotInPPoly → ¬ PEqualsNP := by
+  intro hlow
+  have htm := SATVerifierPairDirectDTMExists_implies_SATVerifierPairDirectTMExists
+    hbridge hclosed hver
+  have hbare : SATVerifierTMExists := hconvert htm
+  exact SATNotInPPoly_implies_not_PEqualsNP
+    (SATVerifierTMExists_implies_SATVerifierExists hbare) hlow
+
+
+/-- The pair-coded characteristic-word function for the single-pass checker. -/
+def satVerifyDirectPairFun (z : Word) : Word :=
+  if SATVerifyDirect (pairProject z) (pairSecond z) then ([true] : Word) else [false]
+
+lemma satVerifyDirectPairFun_pairCode (x cert : Word) :
+    satVerifyDirectPairFun (pairCode x cert) =
+      if SATVerifyDirect x cert then ([true] : Word) else [false] := by
+  simp [satVerifyDirectPairFun, pairProject_pairCode, pairSecond_pairCode]
+
+/-- The remaining machine-construction obligation for the direct checker,
+    isolated as a single proposition. -/
+def SATDirectPairTransducerComputable : Prop :=
+  DPolyTimeComputable satVerifyDirectPairFun
+
+theorem SATDirectPairTransducerComputable_implies_SATVerifierPairDirectDTMExists :
+    SATDirectPairTransducerComputable → SATVerifierPairDirectDTMExists := by
+  intro h
+  refine ⟨satVerifyDirectPairFun, h, ?_⟩
+  exact satVerifyDirectPairFun_pairCode
+
+
+/-- Final original-route theorem packaged through the single remaining direct
+    transducer construction. -/
+theorem not_PEqualsNP_of_directTransducer
+    (hbridge : DTMPolyTimeBridge) (hclosed : ClosedPUnderReductions)
+    (hconvert : PairDirectVerifierToBareBridge)
+    (htrans : SATDirectPairTransducerComputable) :
+    SATNotInPPoly → ¬ PEqualsNP :=
+  not_PEqualsNP_of_pairDirect_obligations hbridge hclosed hconvert
+    (SATDirectPairTransducerComputable_implies_SATVerifierPairDirectDTMExists htrans)
 
 end PNP
