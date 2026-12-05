@@ -890,6 +890,191 @@ existing bridge/closure hypotheses.  This is the pure-data core intended for
 the still-open concrete polynomial-time verifier construction; it does not by
 itself remove the DTM obligation.
 
+A consistency check exposes a real limitation of that legacy packaging.
+`not_SATVerifierTMExists` proves the bare-concatenation obligation
+`SATVerifierTMExists` is *false*, so
+`pairDirectVerifierToBareBridge_iff` shows
+`PairDirectVerifierToBareBridge ↔ ¬ SATVerifierPairDirectTMExists`: the bridge
+holds exactly when the pair verifier does **not** exist.  Consequently
+`pairDirectBridge_false_of_transducer` derives `False` from the bridge together
+with a constructed pair transducer (and the standard bridge/closure hypotheses).
+Thus `not_PEqualsNP_of_directTransducer` cannot be used non-vacuously once the
+transducer is built; the non-vacuous target is the pair-coded statement
+`¬ PEqualsNPPair`, proved from the single transducer obligation by
+`not_PEqualsNPPair_of_looseTransducer` or the direct analogue.  The root cause
+is the non-injective bare encoding: the same word can be read as `x ++ y` for
+different `x`, so a bare verifier cannot implement `SATVerify` on a fixed split.
+
+The length-insensitive checker has the same final packaging:
+`satVerifyLoosePairFun` is the pair-coded characteristic-word function for
+`SATVerifyLoose`, the single machine obligation is
+`SATLoosePairTransducerComputable := DPolyTimeComputable
+satVerifyLoosePairFun`, and
+`SATLoosePairTransducerComputable_implies_SATVerifierPairLooseDTMExists`
+discharges the loose DTM verifier.  The theorem
+`not_PEqualsNPPair_of_looseTransducer` packages the pair-coded contradiction
+through that one obligation.  This variant is useful for the concrete
+construction because `SATVerifyLoose` only asks for evaluation under the
+certificate read as a total `getD` assignment, dropping the decorated-trace
+format and exact residual-word checks.
+
+That loose checker is now reduced from the exponential `Formula.decodeComp` to
+the prefix parser.  `SATVerifyLoose_eq_parse` shows that it is the evaluation of
+`Formula.parse x` (with an empty residual word) under `fun i => cert.getD i
+false`, and `Formula.evalPrefixFuel` evaluates `Formula.encode` tags directly
+with only a `Nat` fuel, returning the root value and residual word.
+`Formula.evalPrefixFuel_eq_parseFuel` proves it agrees with `parseFuel` plus
+`Formula.eval`, `Formula.evalPrefixFuel_encode` proves
+`evalPrefixFuel n (f.encode ++ w) a = some (f.eval a, w)` whenever
+`f.encode.length ≤ n`, and `SATVerifyLoose_eq_evalPrefix` rewrites the checker to
+this direct prefix evaluator.  This is the data-level form intended for a
+stack-based machine: the machine reads the prefix tags, pushes/pops Boolean
+values, and consults the certificate only for variable indices.  The packaging
+lemma `satVerifyLoosePairFun_pairCode_evalPrefix` states the pair-coded
+characteristic-word function directly in this form, so the remaining DTM
+obligation is exactly the polynomial-time realization of `evalPrefixFuel`.
+
+The data-level algorithm is now made fully explicit and proved correct.
+`EvalOp`, `EvalFrame`, and `absorb` implement an operator stack: each frame
+records a pending `neg`/`conj`/`disj` together with the operands it has already
+received, and `absorb` reduces the stack as soon as a frame is complete.
+`evalStack` is the resulting iterative evaluator, consuming `Formula.encode`
+tags and using the certificate for variable lookups.  Its correctness is
+`evalStack_encode`: for every formula `f`, stack `fs`, suffix `w`, and
+assignment `a`,
+`evalStack fs (f.encode ++ w) a` equals either `some (r, w)` when `fs`
+completes to `r`, or continues with the reduced stack.  The special cases
+`evalStack_encode_nil` and `evalStack_parse_nil` give
+`evalStack [] f.encode a = some (f.eval a, [])` and the same statement for any
+word that parses completely. `SATVerifyLoose_eq_evalStack_of_parse` identifies
+the loose verifier with this stack run on well-formed words, and
+`satVerifyLoosePairFun_pairCode_encode_evalStack` states the pair-coded
+verifier on a genuine instance `f.encode` directly as the stack run.  Thus the
+remaining machine obligation is the polynomial-time implementation of this
+concrete operator-stack evaluator: a finite control that reads the pair-coded
+input, pushes and pops `EvalFrame` records on its work tape, and fetches
+certificate bits for variable indices.
+
+The stack evaluator has since been proved equivalent to the prefix evaluator on
+*every* input, not only those that parse completely.  `Formula.evalPrefixFuel_fuel_indep`
+shows that extra fuel never changes the prefix evaluator's answer (using
+`Formula.evalPrefixFuel_residual_lt`, which bounds every residual word), and
+`evalStack_eq_evalPrefixFuel_aux` carries a pending stack through the same
+recursion.  The empty-stack corollary `evalStack_nil_eq_evalPrefixFuel` gives
+`evalStack [] z a = Formula.evalPrefixFuel z.length z a` for arbitrary words.
+Consequently `SATVerifyLoose_eq_evalStack` and
+`satVerifyLoosePairFun_pairCode_evalStack` state the (pair-coded) verifier as
+the explicit operator-stack run on all inputs, malformed words included.  This
+removes the last partiality in the data-level specification: the remaining DTM
+obligation is now exactly the polynomial-time realization of `evalStack` on an
+arbitrary pair-coded word.  The consolidated function
+`satVerifyLoosePairFunStack` writes the whole verifier as one `evalStack` run on
+`pairProject z` and `pairSecond z`, and
+`SATLoosePairTransducerComputable_iff_stack` shows that
+`DPolyTimeComputable satVerifyLoosePairFunStack` is equivalent to the remaining
+obligation `SATLoosePairTransducerComputable`.  The named predicate
+`SATStackTransducerComputable` is exactly `DPolyTimeComputable
+satVerifyLoosePairFunStack`, and `not_PEqualsNPPair_of_stackTransducer` threads
+it through the pair-coded contradiction route together with
+`DTMPolyTimeBridge` and `ClosedPUnderReductions`.
+
+Two structural facts now constrain the work tape and the running time of any
+machine realizing the evaluator.  First, `EvalFrame.ok` (a pending frame has
+fewer operands than its operator's arity) is invariant along a run:
+`StackOK_absorb` shows that feeding a value and reducing preserves `StackOK`,
+and `StackOK_push` shows that pushing a fresh operator frame does.  Hence every
+frame kept on the stack carries at most one stored operand, which is what makes a
+bounded per-frame tape encoding possible.
+
+Second, the run has linear cost.  `absorbCost` counts the frames visited by one
+`absorb` pass, and `evalStackCostFuel` mirrors `evalStack` step for step (one
+unit per input chunk plus one per visited frame); `evalStackCost` supplies
+enough fuel.  `absorbCost_le` and `absorbCost_none_le` bound a single pass, and
+`evalStackCost_le` proves
+`evalStackCost fs z a ≤ 2 * |z| + |fs|`, with the empty-stack corollary
+`evalStackCost_nil_le : evalStackCost [] z a ≤ 2 * |z|`.  This is the
+combinatorial content of the polynomial time bound that the DTM step-count
+proof will use.
+
+The operational target is now stated with explicit fuel.  `evalStackFuel`
+performs at most one chunk step per unit of fuel, and
+`evalStackFuel_eq_of_le` / `evalStackFuel_eq_evalStack` prove that any fuel of
+at least `|z| + 1` reproduces `evalStack` exactly, on all inputs.  Thus a clocked
+machine no longer has to reason about the well-founded definition: it can run
+the fuel-indexed recursion with one unit per input bit and invoke
+`evalStackFuel_eq_evalStack` at the end.  The verifier instance
+`evalStackFuel_pairCode` specializes this to `pairCode x cert`.
+
+The cost bound is also pushed through the pairing.  `evalStackCost_pairCode_le`
+gives `evalStackCost [] (pairProject (pairCode x cert)) a ≤ 2 * |pairCode x cert|`,
+and `evalStackCost_pairCode_le_twiceBound` states the same bound as
+`twiceBound.eval (pairCode x cert).length`, the exact shape consumed by
+`DPolyTimeComputable`.
+
+The space side is bounded as well.  `EvalOp.arity_le_two` and
+`EvalFrame.acc_length_le_one_of_ok` show that a pending frame stores at most one
+operand, and `StackOK_acc_sum_le_length` bounds the total number of stored
+operands by the number of frames.  Together with the invariance of `StackOK`,
+this is the per-frame space budget for the tape encoding.
+
+Finally the obligation itself is restated on the fueled evaluator.
+`satVerifyLoosePairFunFuel` is the pair-coded verifier written with
+`evalStackFuel`, and `satVerifyLoosePairFunFuel_eq` proves it equal to
+`satVerifyLoosePairFunStack`.  The predicate `SATStackFuelTransducerComputable`
+is `DPolyTimeComputable satVerifyLoosePairFunFuel`,
+`SATStackFuelTransducerComputable_iff` relates it to
+`SATStackTransducerComputable`, and `not_PEqualsNPPair_of_fuelTransducer` threads
+it through the pair-coded contradiction route.  A machine proof can now target
+the structural recursion of `evalStackFuel` directly.
+
+The evaluator is then given an explicit small-step operational semantics.
+`EvalState` has three forms: `scan` (reading tags with a stack), `absorbing`
+(feeding a value up the stack), and `halt` (carrying the result).  `EvalState.step`
+is a single transition, `evalRun` iterates it, and `evalRun_add` is the
+composition law.  `evalStackStepsFuel` is the exact number of transitions: one
+per tag chunk plus one per visited frame.  `evalRun_absorb` shows that one absorb
+phase reaches its result in exactly `absorbCost` steps, and the central
+correctness theorem `evalRun_stepsFuel_eq` proves
+
+`evalRun a (evalStackStepsFuel n a fs z) (scan fs z) = halt (evalStack fs z a)`
+
+whenever `|z| + 1 ≤ n`.  Two helper lemmas `evalStack_var_none` /
+`evalStack_var_some` eliminate the dependent index match so the variable case is
+computable.  Finally `evalStackStepsFuel_le_cost` bounds the exact step count by
+the cost model plus the input and stack sizes, and `evalStackStepsFuel_le` /
+`evalStackStepsFuel_nil_le` specialize that to the linear bound
+`3 * |z| + 2 * |fs| + 1`, or `3 * |z| + 1` from an empty stack.  This is the
+abstract machine a concrete `DTM` must simulate; the tape encoding that turns it
+into a `DPolyTimeComputable` witness is the remaining gap.
+
+The machine is then connected to the actual verifier on real inputs.
+`evalRun_halt` records that a halted machine stays halted, and
+`evalRun_stepsFuel_eq_add` shows the observable output is stable under any extra
+clock beyond the exact transition count, so a coarse polynomial clock is sound.
+On the decoded instance `x` with certificate `cert`, `evalRun_pairCode_halts`
+gives the exact halting state, `evalRun_pairCode_clock` bounds the run by
+`3 * |x| + 1`, and `satVerifyLoosePairFunStack_pairCode_eq` proves that the
+pair-coded verifier word is exactly what is read off this machine run.  Thus the
+machine specification is complete on the actual verifier inputs; only the tape
+encoding of `EvalState` into a `DTM` remains.
+
+The tape layout and its space bound are now also formalized.  A stack frame is
+encoded in a fixed four cells: a two-bit operator code (`evalOpCode`) plus a
+two-bit operand code (`evalAccCode`), where the `StackOK` invariant guarantees at
+most one stored operand.  `evalFrameCode` concatenates them,
+`stackCodeList` concatenates frames, and `EvalState.stackCode` extracts the
+stack cells of a machine state.  The lemmas `evalFrameCode_length`,
+`stackCodeList_length`, and `EvalState.stackCode_length` show the code is exactly
+`4 * |fs|` cells, and `evalFrameDecode_code` proves the encoding round-trips on
+well-formed frames.  The space invariant is `EvalState.measure`
+(`|fs| + |z|` while scanning, `|fs| + |rest|` while absorbing, `0` when halted):
+`EvalState.measure_step_le` and `EvalState.measure_run_le` show it never
+increases along a run.  Consequently `evalRun_stackLen_le` bounds the stack by
+`|fs| + |z|` and `evalRun_stackCode_le` / `evalRun_stackCode_nil_le` bound the
+encoded stack by `4 * (|fs| + |z|)` cells, or `4 * |z|` from an empty stack.
+Together with the linear time bound, this gives the full linear resource profile
+of the abstract machine.
+
 For the original (bare-concatenation) class equality, the direct route is already
 formalized by `SATNotInPPoly_implies_not_PEqualsNP`: it applies the existing
 `NPNotInPPoly_implies_not_PEqualsNP` theorem to `⟨SAT, SATVerifierExists,

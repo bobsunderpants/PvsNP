@@ -17,9 +17,11 @@
 
 module
 
-import Mathlib.Algebra.Polynomial.Eval.Defs
-import Mathlib.Data.List.GetD
-import Mathlib.Order.Nat
+public import Mathlib.Algebra.Polynomial.Eval.Defs
+public import Mathlib.Data.List.GetD
+public import Mathlib.Order.Nat
+
+@[expose] public section
 
 namespace PNP
 
@@ -26649,51 +26651,51 @@ def reject := done
 attribute [simp] reject
 end EmitState
 
-private def actRight (next : EmitState) : DAction EmitState :=
+def actRight (next : EmitState) : DAction EmitState :=
   { next := next, output := none, inputMove := some true, workWrite := none, workMove := none }
-private def actClear : DAction EmitState :=
+def actClear : DAction EmitState :=
   { next := EmitState.clear, output := none, inputMove := none, workWrite := none, workMove := none }
-private def actEmit (next : EmitState) (b : Bool) : DAction EmitState :=
+def actEmit (next : EmitState) (b : Bool) : DAction EmitState :=
   { next := next, output := some b, inputMove := none, workWrite := none, workMove := none }
-private def actMoveWorkRight (next : EmitState) : DAction EmitState :=
+def actMoveWorkRight (next : EmitState) : DAction EmitState :=
   { next := next, output := none, inputMove := none, workWrite := none, workMove := some true }
-private def actMoveWorkLeft (next : EmitState) : DAction EmitState :=
+def actMoveWorkLeft (next : EmitState) : DAction EmitState :=
   { next := next, output := none, inputMove := none, workWrite := none, workMove := some false }
-private def actCopyOut (loop next : EmitState) (sym : Option Bool) : DAction EmitState :=
+def actCopyOut (loop next : EmitState) (sym : Option Bool) : DAction EmitState :=
   match sym with
   | some true => { next := loop, output := some true, inputMove := some true, workWrite := none, workMove := none }
   | some false => { next := next, output := some false, inputMove := some true, workWrite := none, workMove := none }
   | none => actClear
-private def actStoreExtra (next : EmitState) : DAction EmitState :=
+def actStoreExtra (next : EmitState) : DAction EmitState :=
   { next := next, output := none, inputMove := none, workWrite := some true, workMove := some true }
-private def actStore (loop next : EmitState) (sym : Option Bool) (wsym : Bool) : DAction EmitState :=
+def actStore (loop next : EmitState) (sym : Option Bool) (wsym : Bool) : DAction EmitState :=
   match sym with
   | some true => { next := loop, output := some true, inputMove := some true, workWrite := some true, workMove := some true }
   | some false => { next := next, output := some false, inputMove := some true, workWrite := some false, workMove := some true }
   | none => actClear
 -- Rewind with sentinel false,false at positions 0,1 and stored fields beginning at 2.
-private def actRewindCheck (loop after : EmitState) (wsym : Bool) : DAction EmitState :=
+def actRewindCheck (loop after : EmitState) (wsym : Bool) : DAction EmitState :=
   if wsym then { next := loop, output := none, inputMove := none, workWrite := none, workMove := some false }
   else { next := after, output := none, inputMove := none, workWrite := none, workMove := some false }
-private def actRewindAfter (loop next : EmitState) (wsym : Bool) : DAction EmitState :=
+def actRewindAfter (loop next : EmitState) (wsym : Bool) : DAction EmitState :=
   if wsym then { next := loop, output := none, inputMove := none, workWrite := none, workMove := some false }
   else { next := next, output := none, inputMove := none, workWrite := none, workMove := some false }
-private def actClearCheck (loop after : EmitState) (wsym : Bool) : DAction EmitState :=
+def actClearCheck (loop after : EmitState) (wsym : Bool) : DAction EmitState :=
   if wsym then { next := loop, output := none, inputMove := none, workWrite := some false, workMove := some false }
   else { next := after, output := none, inputMove := none, workWrite := none, workMove := some false }
-private def actClearAfter (loop next : EmitState) (wsym : Bool) : DAction EmitState :=
+def actClearAfter (loop next : EmitState) (wsym : Bool) : DAction EmitState :=
   if wsym then { next := loop, output := none, inputMove := none, workWrite := some false, workMove := some false }
   else { next := next, output := none, inputMove := none, workWrite := none, workMove := some false }
-private def actCopyWorkStart (loop : EmitState) (wsym : Bool) : DAction EmitState :=
+def actCopyWorkStart (loop : EmitState) (wsym : Bool) : DAction EmitState :=
   if wsym then { next := loop, output := none, inputMove := none, workWrite := none, workMove := some true }
   else actClear
-private def actCopyWork (loop next : EmitState) (wsym : Bool) : DAction EmitState :=
+def actCopyWork (loop next : EmitState) (wsym : Bool) : DAction EmitState :=
   if wsym then { next := loop, output := some true, inputMove := none, workWrite := none, workMove := some true }
   else { next := next, output := some false, inputMove := none, workWrite := none, workMove := some true }
-private def actSkipWork (loop next : EmitState) (wsym : Bool) : DAction EmitState :=
+def actSkipWork (loop next : EmitState) (wsym : Bool) : DAction EmitState :=
   if wsym then { next := loop, output := none, inputMove := none, workWrite := none, workMove := some true }
   else { next := next, output := none, inputMove := none, workWrite := none, workMove := some true }
-private def actStoreQuiet (loop next : EmitState) (sym : Option Bool) (wsym : Bool) : DAction EmitState :=
+def actStoreQuiet (loop next : EmitState) (sym : Option Bool) (wsym : Bool) : DAction EmitState :=
   match sym with
   | some true => { next := loop, output := none, inputMove := some true, workWrite := some true, workMove := some true }
   | some false => { next := next, output := none, inputMove := some true, workWrite := some false, workMove := some true }
@@ -41661,6 +41663,8 @@ theorem SATVerifierPairTMExists_implies_not_PEqualsNPPair_of_obligations
     (PairProjectionBridge_of_obligations hbridge hclosed) hver
 
 
+end PNP
+
 -- -----------------------------------------------------------------------------
 -- Pair-coded SAT verifier at the transducer level
 -- -----------------------------------------------------------------------------
@@ -42199,6 +42203,8 @@ lemma dPolyTimeComputable_pairSecond : DPolyTimeComputable pairSecond := by
     · simpa [Polynomial.eval_X] using pairSecond_length_le z
 
 
+end PNP
+
 -- -----------------------------------------------------------------------------
 -- A length-insensitive SAT verifier for the pair-coded NP layer
 -- -----------------------------------------------------------------------------
@@ -42323,6 +42329,8 @@ theorem SATVerifierPairLooseDTMExists_implies_not_PEqualsNPPair_of_obligations
 
 
 
+end PNP
+
 -- -----------------------------------------------------------------------------
 -- A trace-certificate verifier for the pair-coded NP layer
 -- -----------------------------------------------------------------------------
@@ -42430,6 +42438,8 @@ theorem not_PEqualsNP_of_pairTrace_obligations
       hbridge hclosed hver
   exact SATNotInPPoly_implies_not_PEqualsNP
     (SATVerifierTMExists_implies_SATVerifierExists (hconvert hpairTM)) hlow
+
+end PNP
 
 -- Fixed-index assignment lookup transducer
 namespace PNP
@@ -42630,6 +42640,8 @@ lemma dPolyTimeComputable_getD (i : Nat) :
       rw [Drun_add_eq, hstart]
       simpa using (Drun_DGetDTM_scan_output i i 0 (by omega) (by omega) [] x [] (fun _ : Nat => false) 0)
     · simp
+
+end PNP
 
 -- -----------------------------------------------------------------------------
 -- Dynamic assignment lookup from an injective pair code
@@ -43878,6 +43890,18 @@ theorem SATVerifierPairDirectDTMExists_implies_not_PEqualsNPPair_of_obligations
 def PairDirectVerifierToBareBridge : Prop :=
   SATVerifierPairDirectTMExists → SATVerifierTMExists
 
+/-- The bare verifier obligation is provably impossible (`not_SATVerifierTMExists`),
+    so this bridge is equivalent to the *nonexistence* of the pair-coded
+    verifier.  In particular it cannot be combined with a constructed pair
+    verifier: see `pairDirectBridge_false_of_transducer`. -/
+theorem pairDirectVerifierToBareBridge_iff :
+    PairDirectVerifierToBareBridge ↔ ¬ SATVerifierPairDirectTMExists := by
+  constructor
+  · intro h hpair
+    exact not_SATVerifierTMExists (h hpair)
+  · intro h hpair
+    exact absurd hpair h
+
 theorem not_PEqualsNP_of_pairDirect_obligations
     (hbridge : DTMPolyTimeBridge) (hclosed : ClosedPUnderReductions)
     (hconvert : PairDirectVerifierToBareBridge)
@@ -43911,6 +43935,20 @@ theorem SATDirectPairTransducerComputable_implies_SATVerifierPairDirectDTMExists
   refine ⟨satVerifyDirectPairFun, h, ?_⟩
   exact satVerifyDirectPairFun_pairCode
 
+/-- A constructed pair-coded transducer contradicts the legacy bare bridge.
+    This records why the original `PEqualsNP` packaging must be regarded as
+    vacuous once the pair verifier exists: the bare obligation it targets is
+    impossible. -/
+theorem pairDirectBridge_false_of_transducer
+    (hbridge : DTMPolyTimeBridge) (hclosed : ClosedPUnderReductions)
+    (hconvert : PairDirectVerifierToBareBridge)
+    (htrans : SATDirectPairTransducerComputable) : False :=
+  not_SATVerifierTMExists
+    (hconvert
+      (SATVerifierPairDirectDTMExists_implies_SATVerifierPairDirectTMExists
+        hbridge hclosed
+        (SATDirectPairTransducerComputable_implies_SATVerifierPairDirectDTMExists htrans)))
+
 
 /-- Final original-route theorem packaged through the single remaining direct
     transducer construction. -/
@@ -43922,4 +43960,1796 @@ theorem not_PEqualsNP_of_directTransducer
   not_PEqualsNP_of_pairDirect_obligations hbridge hclosed hconvert
     (SATDirectPairTransducerComputable_implies_SATVerifierPairDirectDTMExists htrans)
 
+
+/-- The pair-coded characteristic-word function for the length-insensitive
+    checker. -/
+def satVerifyLoosePairFun (z : Word) : Word :=
+  if SATVerifyLoose (pairProject z) (pairSecond z) then ([true] : Word) else [false]
+
+lemma satVerifyLoosePairFun_pairCode (x cert : Word) :
+    satVerifyLoosePairFun (pairCode x cert) =
+      if SATVerifyLoose x cert then ([true] : Word) else [false] := by
+  simp [satVerifyLoosePairFun, pairProject_pairCode, pairSecond_pairCode]
+
+/-- The remaining machine-construction obligation for the length-insensitive
+    verifier. -/
+def SATLoosePairTransducerComputable : Prop :=
+  DPolyTimeComputable satVerifyLoosePairFun
+
+theorem SATLoosePairTransducerComputable_implies_SATVerifierPairLooseDTMExists
+    (htrans : SATLoosePairTransducerComputable) :
+    SATVerifierPairLooseDTMExists := by
+  refine ⟨satVerifyLoosePairFun, htrans, ?_⟩
+  intro x cert
+  exact satVerifyLoosePairFun_pairCode x cert
+
+/-- Pair-coded conclusion through the length-insensitive single obligation. -/
+theorem not_PEqualsNPPair_of_looseTransducer
+    (hbridge : DTMPolyTimeBridge) (hclosed : ClosedPUnderReductions)
+    (htrans : SATLoosePairTransducerComputable) :
+    SATNotInPPoly → ¬ PEqualsNPPair :=
+  SATVerifierPairLooseDTMExists_implies_not_PEqualsNPPair_of_obligations
+    hbridge hclosed
+    (SATLoosePairTransducerComputable_implies_SATVerifierPairLooseDTMExists htrans)
+
 end PNP
+
+namespace PNP
+
+lemma SATVerifyLoose_eq_parse (x cert : Word) :
+    SATVerifyLoose x cert =
+      (match Formula.parse x with
+       | some (f, []) => f.eval (fun i => cert.getD i false)
+       | _ => false) := by
+  unfold SATVerifyLoose
+  rw [Formula.decodeComp_eq_decode]
+  cases hd : Formula.decode x with
+  | none =>
+      have hnone := (Formula.decode_eq_none_iff x).1 hd
+      cases hp : Formula.parse x with
+      | none => rfl
+      | some p =>
+          rcases p with ⟨f, rest⟩
+          cases rest with
+          | nil =>
+              have hx := (Formula.parse_eq_iff x f []).1 hp
+              simp at hx
+              exact False.elim (hnone f hx.symm)
+          | cons b bs => rfl
+  | some f =>
+      have hfx := (Formula.decode_eq_iff).1 hd
+      have hp : Formula.parse x = some (f, []) := by
+        rw [← hfx]
+        simpa using Formula.parse_encode f []
+      simp [hp]
+
+namespace Formula
+
+/-- Evaluate a prefix-encoded formula directly, without building the syntax
+    tree.  The result is the root value and the unconsumed suffix. -/
+def evalPrefixFuel : Nat → Word → (Nat → Bool) → Option (Bool × Word)
+  | 0, _, _ => none
+  | _ + 1, [], _ => none
+  | _ + 1, [_], _ => none
+  | n + 1, false :: false :: rest, a =>
+      match parseNat rest with
+      | some (i, rest') => some (a i, rest')
+      | none => none
+  | n + 1, false :: true :: rest, a =>
+      match evalPrefixFuel n rest a with
+      | some (v, rest') => some (!v, rest')
+      | none => none
+  | n + 1, true :: false :: rest, a =>
+      match evalPrefixFuel n rest a with
+      | some (v₁, rest') =>
+          match evalPrefixFuel n rest' a with
+          | some (v₂, rest'') => some (v₁ && v₂, rest'')
+          | none => none
+      | none => none
+  | n + 1, true :: true :: rest, a =>
+      match evalPrefixFuel n rest a with
+      | some (v₁, rest') =>
+          match evalPrefixFuel n rest' a with
+          | some (v₂, rest'') => some (v₁ || v₂, rest'')
+          | none => none
+      | none => none
+
+lemma evalPrefixFuel_eq_parseFuel : ∀ (n : Nat) (z : Word) (a : Nat → Bool),
+    (match parseFuel n z with
+     | some (f, rest) => evalPrefixFuel n z a = some (f.eval a, rest)
+     | none => evalPrefixFuel n z a = none) := by
+  intro n
+  induction n with
+  | zero =>
+      intro z a
+      rfl
+  | succ n ih =>
+      intro z a
+      cases z with
+      | nil => simp [parseFuel, evalPrefixFuel]
+      | cons b1 z1 =>
+          cases z1 with
+          | nil => simp [parseFuel, evalPrefixFuel]
+          | cons b2 rest =>
+              cases b1 <;> cases b2
+              · -- false, false: variable
+                simp only [parseFuel, evalPrefixFuel]
+                cases hnat : parseNat rest with
+                | none => simp [hnat]
+                | some p =>
+                    rcases p with ⟨i, rest'⟩
+                    simp [hnat]
+              · -- false, true: negation
+                have h := ih rest a
+                cases hp : parseFuel n rest with
+                | none =>
+                    rw [hp] at h
+                    simp [parseFuel, evalPrefixFuel, hp, h]
+                | some p =>
+                    rcases p with ⟨f, rest'⟩
+                    rw [hp] at h
+                    simp [parseFuel, evalPrefixFuel, hp, h]
+              · -- true, false: conjunction
+                have h := ih rest a
+                cases hp : parseFuel n rest with
+                | none =>
+                    rw [hp] at h
+                    simp [parseFuel, evalPrefixFuel, hp, h]
+                | some p =>
+                    rcases p with ⟨f, rest'⟩
+                    rw [hp] at h
+                    have h₂ := ih rest' a
+                    cases hp₂ : parseFuel n rest' with
+                    | none =>
+                        rw [hp₂] at h₂
+                        simp [parseFuel, evalPrefixFuel, hp, hp₂, h, h₂]
+                    | some q =>
+                        rcases q with ⟨g, rest''⟩
+                        rw [hp₂] at h₂
+                        simp [parseFuel, evalPrefixFuel, hp, hp₂, h, h₂]
+              · -- true, true: disjunction
+                have h := ih rest a
+                cases hp : parseFuel n rest with
+                | none =>
+                    rw [hp] at h
+                    simp [parseFuel, evalPrefixFuel, hp, h]
+                | some p =>
+                    rcases p with ⟨f, rest'⟩
+                    rw [hp] at h
+                    have h₂ := ih rest' a
+                    cases hp₂ : parseFuel n rest' with
+                    | none =>
+                        rw [hp₂] at h₂
+                        simp [parseFuel, evalPrefixFuel, hp, hp₂, h, h₂]
+                    | some q =>
+                        rcases q with ⟨g, rest''⟩
+                        rw [hp₂] at h₂
+                        simp [parseFuel, evalPrefixFuel, hp, hp₂, h, h₂]
+
+lemma evalPrefixFuel_encode (f : Formula) (n : Nat) (a : Nat → Bool) (w : Word)
+    (hn : f.encode.length ≤ n) :
+    evalPrefixFuel n (f.encode ++ w) a = some (f.eval a, w) := by
+  have hp : parseFuel n (f.encode ++ w) = some (f, w) := parseFuel_encode f n w hn
+  have h := evalPrefixFuel_eq_parseFuel n (f.encode ++ w) a
+  rw [hp] at h
+  exact h
+
+/-- Evaluate a complete prefix-encoded formula. -/
+def evalPrefix (z : Word) (a : Nat → Bool) : Option Bool :=
+  match evalPrefixFuel z.length z a with
+  | some (v, []) => some v
+  | _ => none
+
+lemma evalPrefix_encode (f : Formula) (a : Nat → Bool) :
+    evalPrefix f.encode a = some (f.eval a) := by
+  unfold evalPrefix
+  have h : evalPrefixFuel f.encode.length f.encode a = some (f.eval a, []) := by
+    simpa using evalPrefixFuel_encode f f.encode.length a [] le_rfl
+  rw [h]
+
+/-- The residual word returned by the fueled parser is strictly shorter. -/
+lemma parseFuel_residual_lt {n : Nat} {z : Word} {f : Formula} {rest : Word}
+    (h : parseFuel n z = some (f, rest)) : rest.length < z.length := by
+  have hz := parseFuel_spec n z f rest h
+  have hpos : 0 < f.encode.length := by
+    cases f <;> simp [Formula.encode, Formula.encodeNat]
+  rw [hz]
+  simp
+  omega
+
+/-- The residual word returned by the prefix evaluator is strictly shorter. -/
+lemma evalPrefixFuel_residual_lt {n : Nat} {z : Word} {a : Nat → Bool}
+    {v : Bool} {rest : Word}
+    (h : evalPrefixFuel n z a = some (v, rest)) : rest.length < z.length := by
+  have hs := evalPrefixFuel_eq_parseFuel n z a
+  cases hp : parseFuel n z with
+  | none => rw [hp] at hs; simp [hs] at h
+  | some p =>
+      rcases p with ⟨f, rest'⟩
+      rw [hp] at hs
+      have heq : evalPrefixFuel n z a = some (f.eval a, rest') := hs
+      rw [heq] at h
+      simp only [Option.some.injEq, Prod.mk.injEq] at h
+      rcases h with ⟨_, rfl⟩
+      exact parseFuel_residual_lt hp
+
+/-- Extra fuel never changes the prefix evaluator's answer. -/
+theorem evalPrefixFuel_fuel_indep_aux : ∀ k, ∀ z : Word, z.length = k →
+    ∀ (a : Nat → Bool) (n : Nat), z.length ≤ n →
+      evalPrefixFuel n z a = evalPrefixFuel z.length z a := by
+  intro k
+  induction k using Nat.strong_induction_on with
+  | ind k ih =>
+      intro z hz a n hn
+      cases z with
+      | nil =>
+          cases n with
+          | zero => rfl
+          | succ n => simp [evalPrefixFuel]
+      | cons b1 z1 =>
+          cases z1 with
+          | nil =>
+              cases n with
+              | zero => simp at hn
+              | succ n => simp [evalPrefixFuel]
+          | cons b2 rest =>
+              have hzk : (b1 :: b2 :: rest).length = k := hz
+              have hk1 : rest.length < k := by simp at hzk; omega
+              cases n with
+              | zero => simp at hn
+              | succ n =>
+                  cases b1 <;> cases b2
+                  · simp only [evalPrefixFuel, List.length_cons]
+                  · simp only [evalPrefixFuel, List.length_cons]
+                    have h1 : rest.length ≤ n := by simp at hn; omega
+                    rw [ih rest.length hk1 rest rfl a n h1,
+                        ih rest.length hk1 rest rfl a (rest.length + 1) (by omega)]
+                  · simp only [evalPrefixFuel, List.length_cons]
+                    have hn' : rest.length ≤ n := by simp at hn; omega
+                    have hcanon : ∀ m, rest.length ≤ m →
+                        evalPrefixFuel m rest a = evalPrefixFuel rest.length rest a :=
+                      fun m hm => ih rest.length hk1 rest rfl a m hm
+                    rw [hcanon n hn', hcanon (rest.length + 1) (by omega)]
+                    cases hf : evalPrefixFuel rest.length rest a with
+                    | none => simp [hf]
+                    | some p =>
+                        rcases p with ⟨v1, rest'⟩
+                        simp only [hf]
+                        have hlt : rest'.length < rest.length := evalPrefixFuel_residual_lt hf
+                        have hk2 : rest'.length < k := by omega
+                        have hle : rest'.length ≤ n := by omega
+                        have hcanon2 : ∀ m, rest'.length ≤ m →
+                            evalPrefixFuel m rest' a =
+                              evalPrefixFuel rest'.length rest' a :=
+                          fun m hm => ih rest'.length hk2 rest' rfl a m hm
+                        rw [hcanon2 n hle, hcanon2 (rest.length + 1) (by omega)]
+                  · simp only [evalPrefixFuel, List.length_cons]
+                    have hn' : rest.length ≤ n := by simp at hn; omega
+                    have hcanon : ∀ m, rest.length ≤ m →
+                        evalPrefixFuel m rest a = evalPrefixFuel rest.length rest a :=
+                      fun m hm => ih rest.length hk1 rest rfl a m hm
+                    rw [hcanon n hn', hcanon (rest.length + 1) (by omega)]
+                    cases hf : evalPrefixFuel rest.length rest a with
+                    | none => simp [hf]
+                    | some p =>
+                        rcases p with ⟨v1, rest'⟩
+                        simp only [hf]
+                        have hlt : rest'.length < rest.length := evalPrefixFuel_residual_lt hf
+                        have hk2 : rest'.length < k := by omega
+                        have hle : rest'.length ≤ n := by omega
+                        have hcanon2 : ∀ m, rest'.length ≤ m →
+                            evalPrefixFuel m rest' a =
+                              evalPrefixFuel rest'.length rest' a :=
+                          fun m hm => ih rest'.length hk2 rest' rfl a m hm
+                        rw [hcanon2 n hle, hcanon2 (rest.length + 1) (by omega)]
+
+/-- Extra fuel never changes the prefix evaluator's answer. -/
+theorem evalPrefixFuel_fuel_indep (z : Word) (a : Nat → Bool) (n : Nat)
+    (hn : z.length ≤ n) :
+    evalPrefixFuel n z a = evalPrefixFuel z.length z a :=
+  evalPrefixFuel_fuel_indep_aux z.length z rfl a n hn
+
+end Formula
+
+lemma SATVerifyLoose_eq_evalPrefix (x cert : Word) :
+    SATVerifyLoose x cert =
+      (match Formula.evalPrefixFuel x.length x (fun i => cert.getD i false) with
+       | some (v, []) => v
+       | _ => false) := by
+  rw [SATVerifyLoose_eq_parse]
+  unfold Formula.parse
+  cases hp : Formula.parseFuel x.length x with
+  | none =>
+      have he := Formula.evalPrefixFuel_eq_parseFuel x.length x
+        (fun i => cert.getD i false)
+      rw [hp] at he
+      rw [he]
+  | some p =>
+      rcases p with ⟨f, rest⟩
+      have he := Formula.evalPrefixFuel_eq_parseFuel x.length x
+        (fun i => cert.getD i false)
+      rw [hp] at he
+      cases rest with
+      | nil => rw [he]
+      | cons b bs => rw [he]
+
+/-- The pair-coded characteristic-word function in prefix-evaluator form.  This
+    is the shape a stack machine must realize: evaluate the prefix formula in
+    `x`, consume the certificate as the assignment, and emit one bit. -/
+lemma satVerifyLoosePairFun_pairCode_evalPrefix (x cert : Word) :
+    satVerifyLoosePairFun (pairCode x cert) =
+      (match Formula.evalPrefixFuel x.length x (fun i => cert.getD i false) with
+       | some (true, []) => ([true] : Word)
+       | _ => [false]) := by
+  rw [satVerifyLoosePairFun_pairCode]
+  rw [SATVerifyLoose_eq_evalPrefix]
+  cases h : Formula.evalPrefixFuel x.length x (fun i => cert.getD i false) with
+  | none => simp
+  | some p =>
+      rcases p with ⟨v, rest⟩
+      cases rest with
+      | nil => cases v <;> simp
+      | cons b bs => simp
+
+-- -----------------------------------------------------------------------------
+-- 3f. An explicit operator-stack evaluator for prefix formulas
+-- -----------------------------------------------------------------------------
+
+/-- The three prefix operators of the encoding: negation, conjunction, disjunction. -/
+inductive EvalOp where
+  | neg
+  | conj
+  | disj
+  deriving DecidableEq
+
+namespace EvalOp
+
+/-- How many operands an operator consumes. -/
+def arity : EvalOp → Nat
+  | neg => 1
+  | conj => 2
+  | disj => 2
+
+/-- Apply an operator to its collected operands. -/
+def apply : EvalOp → List Bool → Option Bool
+  | neg, [b] => some (!b)
+  | conj, [b₁, b₂] => some (b₁ && b₂)
+  | disj, [b₁, b₂] => some (b₁ || b₂)
+  | _, _ => none
+
+end EvalOp
+
+/-- A pending operator together with the operands already received. -/
+structure EvalFrame where
+  op : EvalOp
+  acc : List Bool
+
+namespace EvalFrame
+
+/-- Record one more operand. -/
+def feed (f : EvalFrame) (b : Bool) : EvalFrame :=
+  { f with acc := f.acc ++ [b] }
+
+/-- A frame produces a value once it has all its operands. -/
+def done? (f : EvalFrame) : Option Bool :=
+  if f.acc.length = f.op.arity then f.op.apply f.acc else none
+
+end EvalFrame
+
+/-- Feed a completed value into a stack of pending operators, reducing as far as
+    possible.  `([], some r)` means the whole stack reduced to `r`; `(fs, none)`
+    means `fs` is still waiting for further input. -/
+def absorb : List EvalFrame → Bool → List EvalFrame × Option Bool
+  | [], b => ([], some b)
+  | f :: fs, b =>
+      let f' := f.feed b
+      match f'.done? with
+      | some v => absorb fs v
+      | none => (f' :: fs, none)
+
+@[simp] lemma absorb_nil (b : Bool) : absorb [] b = ([], some b) := rfl
+
+lemma absorb_neg_cons (fs : List EvalFrame) (b : Bool) :
+    absorb (⟨EvalOp.neg, []⟩ :: fs) b = absorb fs (!b) := by
+  simp [absorb, EvalFrame.feed, EvalFrame.done?, EvalOp.arity, EvalOp.apply]
+
+lemma absorb_conj_cons_one (fs : List EvalFrame) (b : Bool) :
+    absorb (⟨EvalOp.conj, []⟩ :: fs) b = (⟨EvalOp.conj, [b]⟩ :: fs, none) := by
+  simp [absorb, EvalFrame.feed, EvalFrame.done?, EvalOp.arity, EvalOp.apply]
+
+lemma absorb_conj_cons_two (fs : List EvalFrame) (b₁ b₂ : Bool) :
+    absorb (⟨EvalOp.conj, [b₁]⟩ :: fs) b₂ = absorb fs (b₁ && b₂) := by
+  simp [absorb, EvalFrame.feed, EvalFrame.done?, EvalOp.arity, EvalOp.apply]
+
+lemma absorb_disj_cons_one (fs : List EvalFrame) (b : Bool) :
+    absorb (⟨EvalOp.disj, []⟩ :: fs) b = (⟨EvalOp.disj, [b]⟩ :: fs, none) := by
+  simp [absorb, EvalFrame.feed, EvalFrame.done?, EvalOp.arity, EvalOp.apply]
+
+lemma absorb_disj_cons_two (fs : List EvalFrame) (b₁ b₂ : Bool) :
+    absorb (⟨EvalOp.disj, [b₁]⟩ :: fs) b₂ = absorb fs (b₁ || b₂) := by
+  simp [absorb, EvalFrame.feed, EvalFrame.done?, EvalOp.arity, EvalOp.apply]
+
+namespace EvalFrame
+
+/-- A pending frame has strictly fewer operands than its operator's arity.  An
+    `EvalFrame` is only kept on the stack while it is still short of operands;
+    frames that reach their arity are immediately absorbed. -/
+def ok (f : EvalFrame) : Prop := f.acc.length < f.op.arity
+
+lemma apply_some_of_length (f : EvalFrame) (h : f.acc.length = f.op.arity) :
+    ∃ v : Bool, f.op.apply f.acc = some v := by
+  rcases f with ⟨op, acc⟩
+  cases op with
+  | neg =>
+      cases acc with
+      | nil => simp [EvalOp.arity] at h
+      | cons b bs =>
+          cases bs with
+          | nil => exact ⟨!b, rfl⟩
+          | cons b' bs' => simp [EvalOp.arity] at h
+  | conj =>
+      cases acc with
+      | nil => simp [EvalOp.arity] at h
+      | cons b bs =>
+          cases bs with
+          | nil => simp [EvalOp.arity] at h
+          | cons b' bs' =>
+              cases bs' with
+              | nil => exact ⟨b && b', rfl⟩
+              | cons _ _ => simp [EvalOp.arity] at h
+  | disj =>
+      cases acc with
+      | nil => simp [EvalOp.arity] at h
+      | cons b bs =>
+          cases bs with
+          | nil => simp [EvalOp.arity] at h
+          | cons b' bs' =>
+              cases bs' with
+              | nil => exact ⟨b || b', rfl⟩
+              | cons _ _ => simp [EvalOp.arity] at h
+
+lemma done?_eq_none_of_ne (f : EvalFrame) (h : f.acc.length ≠ f.op.arity) :
+    f.done? = none := by
+  simp [EvalFrame.done?, h]
+
+lemma done?_ne_none_of_eq (f : EvalFrame) (h : f.acc.length = f.op.arity) :
+    f.done? ≠ none := by
+  obtain ⟨v, hv⟩ := EvalFrame.apply_some_of_length f h
+  simp [EvalFrame.done?, h, hv]
+
+lemma done?_eq_none_iff (f : EvalFrame) :
+    f.done? = none ↔ f.acc.length ≠ f.op.arity :=
+  ⟨fun h he => EvalFrame.done?_ne_none_of_eq f he h,
+   EvalFrame.done?_eq_none_of_ne f⟩
+
+lemma ok_mk_nil (op : EvalOp) : (⟨op, []⟩ : EvalFrame).ok := by
+  cases op <;> simp [EvalFrame.ok, EvalOp.arity]
+
+end EvalFrame
+
+/-- Every frame on the stack is still waiting for at least one operand. -/
+def StackOK (fs : List EvalFrame) : Prop := ∀ f ∈ fs, f.ok
+
+lemma StackOK_nil : StackOK [] := by
+  intro f hf
+  simp at hf
+
+lemma StackOK_cons {f : EvalFrame} {fs : List EvalFrame}
+    (hf : f.ok) (hfs : StackOK fs) : StackOK (f :: fs) := by
+  intro g hg
+  rcases List.mem_cons.1 hg with rfl | hg'
+  · exact hf
+  · exact hfs g hg'
+
+lemma StackOK_tail {f : EvalFrame} {fs : List EvalFrame} (h : StackOK (f :: fs)) :
+    StackOK fs := by
+  intro g hg
+  exact h g (List.mem_cons_of_mem f hg)
+
+lemma StackOK_head {f : EvalFrame} {fs : List EvalFrame} (h : StackOK (f :: fs)) :
+    f.ok := h f (by simp)
+
+/-- Feeding a value and reducing as far as possible preserves the invariant:
+    every frame left on the stack is still short of its arity. -/
+lemma StackOK_absorb (fs : List EvalFrame) (b : Bool) :
+    StackOK fs → StackOK (absorb fs b).1 := by
+  induction fs generalizing b with
+  | nil => intro _; simp [absorb, StackOK_nil]
+  | cons f fs ih =>
+      intro h
+      have hf : f.ok := StackOK_head h
+      have hfok : f.acc.length < f.op.arity := hf
+      have hfs : StackOK fs := StackOK_tail h
+      have hdef : absorb (f :: fs) b =
+          match (f.feed b).done? with
+          | some v => absorb fs v
+          | none => (f.feed b :: fs, none) := rfl
+      cases hd : (f.feed b).done? with
+      | some v =>
+          simp only [hdef, hd]
+          exact ih v hfs
+      | none =>
+          simp only [hdef, hd]
+          refine StackOK_cons ?_ hfs
+          have hne : (f.feed b).acc.length ≠ (f.feed b).op.arity :=
+            (EvalFrame.done?_eq_none_iff (f.feed b)).1 hd
+          have hne' : f.acc.length + 1 ≠ f.op.arity := by
+            simpa [EvalFrame.feed, List.length_append] using hne
+          have hle : f.acc.length + 1 ≤ f.op.arity := Nat.succ_le_of_lt hfok
+          show (f.feed b).acc.length < (f.feed b).op.arity
+          simpa [EvalFrame.feed, List.length_append] using
+            Nat.lt_of_le_of_ne hle hne'
+
+/-- Pushing a fresh operator frame preserves the invariant. -/
+lemma StackOK_push (fs : List EvalFrame) (op : EvalOp) (h : StackOK fs) :
+    StackOK (⟨op, []⟩ :: fs) :=
+  StackOK_cons (EvalFrame.ok_mk_nil op) h
+
+namespace EvalOp
+
+lemma arity_le_two (op : EvalOp) : op.arity ≤ 2 := by
+  cases op <;> simp [EvalOp.arity]
+
+end EvalOp
+
+namespace EvalFrame
+
+/-- A frame that is still waiting stores at most one operand. -/
+lemma acc_length_le_one_of_ok (f : EvalFrame) (h : f.ok) : f.acc.length ≤ 1 := by
+  have hlt : f.acc.length < f.op.arity := h
+  have hle := EvalOp.arity_le_two f.op
+  omega
+
+end EvalFrame
+
+/-- The total number of stored operands is at most the number of frames. -/
+lemma StackOK_acc_sum_le_length (fs : List EvalFrame) (h : StackOK fs) :
+    (fs.map (fun f => f.acc.length)).sum ≤ fs.length := by
+  induction fs with
+  | nil => simp
+  | cons f fs ih =>
+      have hf := StackOK_head h
+      have hfs := StackOK_tail h
+      have h1 := EvalFrame.acc_length_le_one_of_ok f hf
+      have h2 := ih hfs
+      simp only [List.map_cons, List.sum_cons, List.length_cons]
+      omega
+
+/-- `Formula.parseNat` strictly shortens the word. -/
+lemma Formula.parseNat_length_lt {rest : Word} {i : Nat} {rest' : Word}
+    (h : Formula.parseNat rest = some (i, rest')) : rest'.length < rest.length := by
+  induction rest generalizing i rest' with
+  | nil => simp [Formula.parseNat] at h
+  | cons b bs ih =>
+      cases b with
+      | false =>
+          simp [Formula.parseNat] at h
+          rcases h with ⟨rfl, rfl⟩
+          simp
+      | true =>
+          simp only [Formula.parseNat] at h
+          split at h
+          · rename_i n rs hn
+            simp only [Option.some.injEq, Prod.mk.injEq] at h
+            rcases h with ⟨rfl, rfl⟩
+            have := ih hn
+            simp
+            omega
+          · simp at h
+
+/-- The iterative prefix evaluator with an explicit operator stack. -/
+def evalStack (fs : List EvalFrame) (z : Word) (a : Nat → Bool) :
+    Option (Bool × Word) :=
+  match z with
+  | [] => none
+  | [_] => none
+  | false :: false :: rest =>
+      match h : Formula.parseNat rest with
+      | none => none
+      | some (i, rest') =>
+          match absorb fs (a i) with
+          | ([], some r) => some (r, rest')
+          | (fs', none) => evalStack fs' rest' a
+          | (_, some _) => none
+  | false :: true :: rest => evalStack (⟨EvalOp.neg, []⟩ :: fs) rest a
+  | true :: false :: rest => evalStack (⟨EvalOp.conj, []⟩ :: fs) rest a
+  | true :: true :: rest => evalStack (⟨EvalOp.disj, []⟩ :: fs) rest a
+termination_by z.length
+decreasing_by
+  all_goals
+    simp_wf
+    first
+    | exact Nat.lt_of_lt_of_le (Formula.parseNat_length_lt h) (by omega)
+    | omega
+
+/-- Primitive-step cost of feeding one value through a stack of frames. -/
+def absorbCost : List EvalFrame → Bool → Nat
+  | [], _ => 1
+  | f :: fs, b =>
+      match (f.feed b).done? with
+      | some v => 1 + absorbCost fs v
+      | none => 1
+
+/-- Fuel-indexed primitive-step cost of the operator-stack evaluator.  It
+    mirrors `evalStack` step for step, counting one unit per visited frame and
+    per input chunk.  The fuel only truncates the count, so it is safe to bound
+    with any amount. -/
+def evalStackCostFuel : Nat → List EvalFrame → Word → (Nat → Bool) → Nat
+  | 0, _, _, _ => 0
+  | _ + 1, _, [], _ => 0
+  | _ + 1, _, [_], _ => 0
+  | n + 1, fs, false :: false :: rest, a =>
+      match Formula.parseNat rest with
+      | none => 0
+      | some (i, rest') =>
+          match absorb fs (a i) with
+          | ([], some _) => 1
+          | (fs', none) => absorbCost fs (a i) + evalStackCostFuel n fs' rest' a
+          | (_, some _) => 1
+  | n + 1, fs, false :: true :: rest, a =>
+      1 + evalStackCostFuel n (⟨EvalOp.neg, []⟩ :: fs) rest a
+  | n + 1, fs, true :: false :: rest, a =>
+      1 + evalStackCostFuel n (⟨EvalOp.conj, []⟩ :: fs) rest a
+  | n + 1, fs, true :: true :: rest, a =>
+      1 + evalStackCostFuel n (⟨EvalOp.disj, []⟩ :: fs) rest a
+
+/-- Cost of the operator-stack evaluator with enough fuel for every chunk. -/
+def evalStackCost (fs : List EvalFrame) (z : Word) (a : Nat → Bool) : Nat :=
+  evalStackCostFuel (z.length + 1) fs z a
+
+/-- Cost bound for one absorb pass. -/
+lemma absorbCost_le (fs : List EvalFrame) (b : Bool) :
+    absorbCost fs b ≤ fs.length + 1 := by
+  induction fs generalizing b with
+  | nil => simp [absorbCost]
+  | cons f fs ih =>
+      unfold absorbCost
+      cases hd : (f.feed b).done? with
+      | some v =>
+          have := ih v
+          simp only [List.length_cons]
+          omega
+      | none =>
+          simp only [List.length_cons]
+          omega
+
+/-- In the waiting case, the cost plus the size of the residual stack is at most
+    the old size plus two. -/
+lemma absorbCost_none_le {fs fs' : List EvalFrame} {b : Bool}
+    (h : absorb fs b = (fs', none)) :
+    absorbCost fs b + fs'.length ≤ fs.length + 2 := by
+  induction fs generalizing b with
+  | nil => simp [absorb] at h
+  | cons f fs ih =>
+      unfold absorbCost
+      have hdef : absorb (f :: fs) b =
+          match (f.feed b).done? with
+          | some v => absorb fs v
+          | none => (f.feed b :: fs, none) := rfl
+      rw [hdef] at h
+      cases hd : (f.feed b).done? with
+      | some v =>
+          have h' : absorb fs v = (fs', none) := by
+            rw [hd] at h
+            exact h
+          have := ih h'
+          simp only [List.length_cons]
+          omega
+      | none =>
+          rw [hd] at h
+          cases h
+          simp only [List.length_cons]
+          omega
+
+/-- Every amount of fuel gives a cost within the linear bound. -/
+lemma evalStackCostFuel_le (n : Nat) (fs : List EvalFrame) (z : Word)
+    (a : Nat → Bool) :
+    evalStackCostFuel n fs z a ≤ 2 * z.length + fs.length := by
+  induction n generalizing fs z a with
+  | zero => simp [evalStackCostFuel]
+  | succ n ih =>
+      cases z with
+      | nil => simp [evalStackCostFuel]
+      | cons b1 z1 =>
+          cases z1 with
+          | nil => simp [evalStackCostFuel]
+          | cons b2 rest =>
+              cases b1 <;> cases b2
+              · -- variable
+                cases hpn : Formula.parseNat rest with
+                | none =>
+                    rw [evalStackCostFuel, hpn]
+                    dsimp only
+                    omega
+                | some p =>
+                    obtain ⟨i, rest'⟩ := p
+                    rw [evalStackCostFuel, hpn]
+                    dsimp only
+                    generalize hpair : absorb fs (a i) = pr
+                    rcases pr with ⟨fs', o⟩
+                    cases o with
+                    | some r =>
+                        cases fs' with
+                        | nil => simp; omega
+                        | cons f fs'' => simp; omega
+                    | none =>
+                        have hIH := ih fs' rest' a
+                        have hkey := absorbCost_none_le hpair
+                        have hlt : rest'.length < rest.length :=
+                          Formula.parseNat_length_lt hpn
+                        simp only [List.length_cons] at hIH ⊢
+                        omega
+              · -- negation
+                rw [evalStackCostFuel]
+                have hIH := ih (⟨EvalOp.neg, []⟩ :: fs) rest a
+                simp only [List.length_cons] at hIH ⊢
+                omega
+              · -- conjunction
+                rw [evalStackCostFuel]
+                have hIH := ih (⟨EvalOp.conj, []⟩ :: fs) rest a
+                simp only [List.length_cons] at hIH ⊢
+                omega
+              · -- disjunction
+                rw [evalStackCostFuel]
+                have hIH := ih (⟨EvalOp.disj, []⟩ :: fs) rest a
+                simp only [List.length_cons] at hIH ⊢
+                omega
+
+/-- Linear running-time bound for the operator-stack evaluator: the number of
+    primitive steps is at most twice the input length plus the initial stack
+    size. -/
+lemma evalStackCost_le (fs : List EvalFrame) (z : Word) (a : Nat → Bool) :
+    evalStackCost fs z a ≤ 2 * z.length + fs.length := by
+  unfold evalStackCost
+  exact evalStackCostFuel_le (z.length + 1) fs z a
+
+/-- With an empty initial stack the cost is at most twice the input length. -/
+lemma evalStackCost_nil_le (z : Word) (a : Nat → Bool) :
+    evalStackCost [] z a ≤ 2 * z.length := by
+  simpa using evalStackCost_le [] z a
+
+/-- The stack-evaluator cost on a pair-coded verifier input is linear in the
+    instance length, hence in the full input length. -/
+lemma evalStackCost_pairCode_le (x cert : Word) (a : Nat → Bool) :
+    evalStackCost [] (pairProject (pairCode x cert)) a ≤
+      2 * (pairCode x cert).length := by
+  have h := evalStackCost_nil_le (pairProject (pairCode x cert)) a
+  rw [pairProject_pairCode] at h ⊢
+  have hlen : x.length ≤ (pairCode x cert).length := by
+    rw [pairCode_length]; omega
+  omega
+
+/-- The same bound in the `TimeBound` form used by `DPolyTimeComputable`. -/
+lemma evalStackCost_pairCode_le_twiceBound (x cert : Word) (a : Nat → Bool) :
+    evalStackCost [] (pairProject (pairCode x cert)) a ≤
+      twiceBound.eval (pairCode x cert).length := by
+  rw [twiceBound_eval]
+  exact evalStackCost_pairCode_le x cert a
+
+/-- Fueled version of the operator-stack evaluator.  One unit of fuel is spent
+    per input chunk; a well-formed run needs at most `|z| + 1` units. -/
+def evalStackFuel : Nat → List EvalFrame → Word → (Nat → Bool) →
+    Option (Bool × Word)
+  | 0, _, _, _ => none
+  | _ + 1, _, [], _ => none
+  | _ + 1, _, [_], _ => none
+  | n + 1, fs, false :: false :: rest, a =>
+      match Formula.parseNat rest with
+      | none => none
+      | some (i, rest') =>
+          match absorb fs (a i) with
+          | ([], some r) => some (r, rest')
+          | (fs', none) => evalStackFuel n fs' rest' a
+          | (_, some _) => none
+  | n + 1, fs, false :: true :: rest, a =>
+      evalStackFuel n (⟨EvalOp.neg, []⟩ :: fs) rest a
+  | n + 1, fs, true :: false :: rest, a =>
+      evalStackFuel n (⟨EvalOp.conj, []⟩ :: fs) rest a
+  | n + 1, fs, true :: true :: rest, a =>
+      evalStackFuel n (⟨EvalOp.disj, []⟩ :: fs) rest a
+
+/-- Any fuel amount at least `|z| + 1` makes the fueled evaluator agree with
+    `evalStack`. -/
+lemma evalStackFuel_eq_of_le : ∀ n, ∀ (fs : List EvalFrame) (z : Word)
+    (a : Nat → Bool), z.length + 1 ≤ n →
+      evalStackFuel n fs z a = evalStack fs z a := by
+  intro n
+  induction n with
+  | zero =>
+      intro fs z a h
+      omega
+  | succ n ih =>
+      intro fs z a h
+      cases z with
+      | nil =>
+          rw [evalStackFuel, evalStack]
+      | cons b1 z1 =>
+          cases z1 with
+          | nil =>
+              rw [evalStackFuel, evalStack]
+          | cons b2 rest =>
+              have hrest : rest.length + 1 ≤ n := by
+                simp only [List.length_cons] at h; omega
+              cases b1 <;> cases b2
+              · -- variable
+                rw [evalStackFuel, evalStack]
+                cases hpn : Formula.parseNat rest with
+                | none => simp only []
+                | some p =>
+                    obtain ⟨i, rest'⟩ := p
+                    simp only []
+                    generalize hpair : absorb fs (a i) = pr
+                    rcases pr with ⟨fs', o⟩
+                    cases o with
+                    | some r =>
+                        cases fs' with
+                        | nil => rfl
+                        | cons f fs'' => rfl
+                    | none =>
+                        have hlt : rest'.length < rest.length :=
+                          Formula.parseNat_length_lt hpn
+                        have hle : rest'.length + 1 ≤ n := by omega
+                        simp only []
+                        exact ih fs' rest' a hle
+              · -- negation
+                rw [evalStackFuel, evalStack]
+                exact ih (⟨EvalOp.neg, []⟩ :: fs) rest a hrest
+              · -- conjunction
+                rw [evalStackFuel, evalStack]
+                exact ih (⟨EvalOp.conj, []⟩ :: fs) rest a hrest
+              · -- disjunction
+                rw [evalStackFuel, evalStack]
+                exact ih (⟨EvalOp.disj, []⟩ :: fs) rest a hrest
+
+/-- With `|z| + 1` units of fuel the fueled evaluator agrees with `evalStack`. -/
+theorem evalStackFuel_eq_evalStack (fs : List EvalFrame) (z : Word)
+    (a : Nat → Bool) :
+    evalStackFuel (z.length + 1) fs z a = evalStack fs z a :=
+  evalStackFuel_eq_of_le (z.length + 1) fs z a (Nat.le_refl _)
+
+/-- The verifier's operational form: the fueled evaluator on the pair-coded
+    input with one unit of fuel per input bit. -/
+lemma evalStackFuel_pairCode (x cert : Word) (a : Nat → Bool) :
+    evalStackFuel ((pairProject (pairCode x cert)).length + 1)
+        [] (pairProject (pairCode x cert)) a =
+      evalStack [] (pairProject (pairCode x cert)) a :=
+  evalStackFuel_eq_evalStack [] _ a
+
+/-- The stack evaluator agrees with structural formula evaluation: after
+    reading a full encoded formula, the accumulated stack either finishes with a
+    value or is left waiting for further operands. -/
+theorem evalStack_encode (f : Formula) :
+    ∀ (fs : List EvalFrame) (w : Word) (a : Nat → Bool),
+      evalStack fs (f.encode ++ w) a =
+        (match absorb fs (f.eval a) with
+         | ([], some r) => some (r, w)
+         | (fs', none) => evalStack fs' w a
+         | (_, some _) => none) := by
+  induction f with
+  | var i =>
+      intro fs w a
+      simp only [Formula.encode]
+      rw [show ([false, false] : Word) = false :: false :: [] by rfl]
+      rw [List.append_assoc]
+      simp only [List.cons_append, List.nil_append]
+      simp only [evalStack]
+      rw [Formula.parseNat_encodeNat]
+      rfl
+  | not f ih =>
+      intro fs w a
+      simp only [Formula.encode]
+      rw [show ([false, true] : Word) = false :: true :: [] by rfl]
+      rw [List.append_assoc]
+      simp only [List.cons_append, List.nil_append]
+      simp only [evalStack]
+      rw [ih (⟨EvalOp.neg, []⟩ :: fs) w a]
+      rw [absorb_neg_cons]
+      rfl
+  | and f g ihf ihg =>
+      intro fs w a
+      simp only [Formula.encode]
+      rw [show ([true, false] : Word) = true :: false :: [] by rfl]
+      rw [List.append_assoc]
+      simp only [List.cons_append, List.nil_append]
+      simp only [evalStack]
+      rw [ihf (⟨EvalOp.conj, []⟩ :: fs) (g.encode ++ w) a]
+      simp only [absorb_conj_cons_one]
+      rw [ihg (⟨EvalOp.conj, [f.eval a]⟩ :: fs) w a]
+      simp only [absorb_conj_cons_two]
+      rfl
+  | or f g ihf ihg =>
+      intro fs w a
+      simp only [Formula.encode]
+      rw [show ([true, true] : Word) = true :: true :: [] by rfl]
+      rw [List.append_assoc]
+      simp only [List.cons_append, List.nil_append]
+      simp only [evalStack]
+      rw [ihf (⟨EvalOp.disj, []⟩ :: fs) (g.encode ++ w) a]
+      simp only [absorb_disj_cons_one]
+      rw [ihg (⟨EvalOp.disj, [f.eval a]⟩ :: fs) w a]
+      simp only [absorb_disj_cons_two]
+      rfl
+
+@[simp] lemma evalStack_encode_nil (f : Formula) (a : Nat → Bool) :
+    evalStack [] f.encode a = some (f.eval a, []) := by
+  have h := evalStack_encode f [] [] a
+  simpa using h
+
+/-- On a complete encoded formula the stack evaluator returns exactly the
+    formula value. -/
+theorem evalStack_parse_nil {x : Word} {f : Formula}
+    (h : Formula.parse x = some (f, [])) (a : Nat → Bool) :
+    evalStack [] x a = some (f.eval a, []) := by
+  have hx : x = f.encode ++ [] := (Formula.parse_eq_iff x f []).1 h
+  rw [hx]
+  simpa using evalStack_encode_nil f a
+
+/-- Feed a completed value into a stack, then continue evaluating the residual
+    word if the stack is still waiting. -/
+def feedStack (fs : List EvalFrame) (v : Bool) (rest : Word) (a : Nat → Bool) :
+    Option (Bool × Word) :=
+  match absorb fs v with
+  | ([], some r) => some (r, rest)
+  | (fs', none) => evalStack fs' rest a
+  | (_, some _) => none
+
+lemma feedStack_neg_cons (fs : List EvalFrame) (v : Bool) (rest : Word)
+    (a : Nat → Bool) :
+    feedStack (⟨EvalOp.neg, []⟩ :: fs) v rest a = feedStack fs (!v) rest a := by
+  simp only [feedStack, absorb_neg_cons]
+
+lemma feedStack_conj_cons_one (fs : List EvalFrame) (v : Bool) (rest : Word)
+    (a : Nat → Bool) :
+    feedStack (⟨EvalOp.conj, []⟩ :: fs) v rest a =
+      evalStack (⟨EvalOp.conj, [v]⟩ :: fs) rest a := by
+  simp only [feedStack, absorb_conj_cons_one]
+
+lemma feedStack_conj_cons_two (fs : List EvalFrame) (v₁ v₂ : Bool) (rest : Word)
+    (a : Nat → Bool) :
+    feedStack (⟨EvalOp.conj, [v₁]⟩ :: fs) v₂ rest a =
+      feedStack fs (v₁ && v₂) rest a := by
+  simp only [feedStack, absorb_conj_cons_two]
+
+lemma feedStack_disj_cons_one (fs : List EvalFrame) (v : Bool) (rest : Word)
+    (a : Nat → Bool) :
+    feedStack (⟨EvalOp.disj, []⟩ :: fs) v rest a =
+      evalStack (⟨EvalOp.disj, [v]⟩ :: fs) rest a := by
+  simp only [feedStack, absorb_disj_cons_one]
+
+lemma feedStack_disj_cons_two (fs : List EvalFrame) (v₁ v₂ : Bool) (rest : Word)
+    (a : Nat → Bool) :
+    feedStack (⟨EvalOp.disj, [v₁]⟩ :: fs) v₂ rest a =
+      feedStack fs (v₁ || v₂) rest a := by
+  simp only [feedStack, absorb_disj_cons_two]
+
+/-- The stack evaluator agrees with the prefix evaluator on an arbitrary input
+    word.  The stack accumulates any operators already pending in `fs`. -/
+theorem evalStack_eq_evalPrefixFuel_aux : ∀ k, ∀ z : Word, z.length = k →
+    ∀ (fs : List EvalFrame) (a : Nat → Bool),
+      evalStack fs z a =
+        (match Formula.evalPrefixFuel z.length z a with
+         | some (v, rest) => feedStack fs v rest a
+         | none => none) := by
+  intro k
+  induction k using Nat.strong_induction_on with
+  | ind k ih =>
+      intro z hz fs a
+      cases z with
+      | nil =>
+          simp [evalStack, Formula.evalPrefixFuel]
+      | cons b1 z1 =>
+          cases z1 with
+          | nil =>
+              simp [evalStack, Formula.evalPrefixFuel]
+          | cons b2 rest =>
+              have hzk : (b1 :: b2 :: rest).length = k := hz
+              have hk1 : rest.length < k := by simp at hzk; omega
+              have ihrest : ∀ fs a,
+                  evalStack fs rest a =
+                    (match Formula.evalPrefixFuel rest.length rest a with
+                     | some (v, r) => feedStack fs v r a
+                     | none => none) :=
+                fun fs a => ih rest.length hk1 rest rfl fs a
+              cases b1 <;> cases b2
+              · -- var
+                simp only [evalStack, Formula.evalPrefixFuel, List.length_cons]
+                cases hpn : Formula.parseNat rest with
+                | none => rfl
+                | some p =>
+                    rcases p with ⟨i, rest'⟩
+                    rfl
+              · -- not
+                simp only [evalStack, Formula.evalPrefixFuel, List.length_cons]
+                rw [ihrest (⟨EvalOp.neg, []⟩ :: fs) a]
+                rw [Formula.evalPrefixFuel_fuel_indep rest a (rest.length + 1) (by omega)]
+                cases hf : Formula.evalPrefixFuel rest.length rest a with
+                | none => simp [hf]
+                | some p =>
+                    rcases p with ⟨v, r⟩
+                    simp only [hf]
+                    rw [feedStack_neg_cons]
+              · -- and
+                simp only [evalStack, Formula.evalPrefixFuel, List.length_cons]
+                rw [ihrest (⟨EvalOp.conj, []⟩ :: fs) a]
+                rw [Formula.evalPrefixFuel_fuel_indep rest a (rest.length + 1) (by omega)]
+                cases hf : Formula.evalPrefixFuel rest.length rest a with
+                | none => simp [hf]
+                | some p =>
+                    rcases p with ⟨v₁, r₁⟩
+                    simp only [hf]
+                    rw [feedStack_conj_cons_one]
+                    have hres : r₁.length < rest.length :=
+                      Formula.evalPrefixFuel_residual_lt hf
+                    have hk2 : r₁.length < k := by omega
+                    have ih' : ∀ fs a,
+                        evalStack fs r₁ a =
+                          (match Formula.evalPrefixFuel r₁.length r₁ a with
+                           | some (v, r) => feedStack fs v r a
+                           | none => none) :=
+                      fun fs a => ih r₁.length hk2 r₁ rfl fs a
+                    rw [ih' (⟨EvalOp.conj, [v₁]⟩ :: fs) a]
+                    rw [Formula.evalPrefixFuel_fuel_indep r₁ a (rest.length + 1)
+                      (Nat.le_succ_of_le (Nat.le_of_lt hres))]
+                    cases hg : Formula.evalPrefixFuel r₁.length r₁ a with
+                    | none => simp [hg]
+                    | some q =>
+                        rcases q with ⟨v₂, r₂⟩
+                        simp only [hg]
+                        rw [feedStack_conj_cons_two]
+              · -- or
+                simp only [evalStack, Formula.evalPrefixFuel, List.length_cons]
+                rw [ihrest (⟨EvalOp.disj, []⟩ :: fs) a]
+                rw [Formula.evalPrefixFuel_fuel_indep rest a (rest.length + 1) (by omega)]
+                cases hf : Formula.evalPrefixFuel rest.length rest a with
+                | none => simp [hf]
+                | some p =>
+                    rcases p with ⟨v₁, r₁⟩
+                    simp only [hf]
+                    rw [feedStack_disj_cons_one]
+                    have hres : r₁.length < rest.length :=
+                      Formula.evalPrefixFuel_residual_lt hf
+                    have hk2 : r₁.length < k := by omega
+                    have ih' : ∀ fs a,
+                        evalStack fs r₁ a =
+                          (match Formula.evalPrefixFuel r₁.length r₁ a with
+                           | some (v, r) => feedStack fs v r a
+                           | none => none) :=
+                      fun fs a => ih r₁.length hk2 r₁ rfl fs a
+                    rw [ih' (⟨EvalOp.disj, [v₁]⟩ :: fs) a]
+                    rw [Formula.evalPrefixFuel_fuel_indep r₁ a (rest.length + 1)
+                      (Nat.le_succ_of_le (Nat.le_of_lt hres))]
+                    cases hg : Formula.evalPrefixFuel r₁.length r₁ a with
+                    | none => simp [hg]
+                    | some q =>
+                        rcases q with ⟨v₂, r₂⟩
+                        simp only [hg]
+                        rw [feedStack_disj_cons_two]
+
+/-- The stack evaluator with an empty stack is exactly the prefix evaluator on
+    the whole word, for *every* input (well formed or not). -/
+theorem evalStack_nil_eq_evalPrefixFuel (z : Word) (a : Nat → Bool) :
+    evalStack [] z a = Formula.evalPrefixFuel z.length z a := by
+  have h := evalStack_eq_evalPrefixFuel_aux z.length z rfl [] a
+  rw [h]
+  cases hf : Formula.evalPrefixFuel z.length z a with
+  | none => rfl
+  | some p =>
+      rcases p with ⟨v, rest⟩
+      simp only [feedStack, absorb_nil]
+
+/-- The loose verifier equals the explicit operator-stack evaluator on *every*
+    input word, well formed or not. -/
+lemma SATVerifyLoose_eq_evalStack (x cert : Word) :
+    SATVerifyLoose x cert =
+      (match evalStack [] x (fun i => cert.getD i false) with
+       | some (v, []) => v
+       | _ => false) := by
+  rw [SATVerifyLoose_eq_evalPrefix, evalStack_nil_eq_evalPrefixFuel]
+
+/-- The pair-coded verifier in explicit operator-stack form, on an arbitrary
+    instance word. -/
+lemma satVerifyLoosePairFun_pairCode_evalStack (x cert : Word) :
+    satVerifyLoosePairFun (pairCode x cert) =
+      (match evalStack [] x (fun i => cert.getD i false) with
+       | some (true, []) => ([true] : Word)
+       | _ => [false]) := by
+  rw [satVerifyLoosePairFun_pairCode_evalPrefix, evalStack_nil_eq_evalPrefixFuel]
+
+/-- The whole pair-coded verifier written as a single explicit operator-stack
+    run on the two projections of the input.  This is the exact function the
+    remaining polynomial-time DTM has to compute. -/
+def satVerifyLoosePairFunStack (z : Word) : Word :=
+  match evalStack [] (pairProject z) (fun i => (pairSecond z).getD i false) with
+  | some (true, []) => ([true] : Word)
+  | _ => [false]
+
+/-- The stack formulation is definitionally the same verifier. -/
+lemma satVerifyLoosePairFunStack_eq (z : Word) :
+    satVerifyLoosePairFunStack z = satVerifyLoosePairFun z := by
+  unfold satVerifyLoosePairFunStack satVerifyLoosePairFun
+  rw [SATVerifyLoose_eq_evalStack]
+  cases h : evalStack [] (pairProject z) (fun i => (pairSecond z).getD i false) with
+  | none => simp
+  | some p =>
+      rcases p with ⟨v, rest⟩
+      cases rest with
+      | nil => cases v <;> simp
+      | cons b bs => simp
+
+/-- The remaining machine obligation, stated directly as the polynomial-time
+    computation of the explicit operator-stack function. -/
+lemma DPolyTimeComputable_congr {f g : Word → Word}
+    (hf : DPolyTimeComputable f) (h : ∀ x, f x = g x) :
+    DPolyTimeComputable g := by
+  rcases hf with ⟨σ, instσ, decσ, M, p, r, hhalt, hout⟩
+  refine ⟨σ, instσ, decσ, M, p, r, hhalt, ?_⟩
+  intro x
+  rw [← h x]
+  exact hout x
+
+theorem SATLoosePairTransducerComputable_iff_stack :
+    DPolyTimeComputable satVerifyLoosePairFunStack ↔
+      SATLoosePairTransducerComputable := by
+  constructor
+  · intro h
+    unfold SATLoosePairTransducerComputable
+    exact DPolyTimeComputable_congr h (fun z => satVerifyLoosePairFunStack_eq z)
+  · intro h
+    exact DPolyTimeComputable_congr h (fun z => (satVerifyLoosePairFunStack_eq z).symm)
+
+/-- The single remaining machine construction, stated as the polynomial-time
+    computation of the explicit operator-stack function. -/
+def SATStackTransducerComputable : Prop :=
+  DPolyTimeComputable satVerifyLoosePairFunStack
+
+/-- Pair-coded conclusion threaded through the single stack-evaluator
+    obligation. -/
+theorem not_PEqualsNPPair_of_stackTransducer
+    (hbridge : DTMPolyTimeBridge) (hclosed : ClosedPUnderReductions)
+    (htrans : SATStackTransducerComputable) :
+    SATNotInPPoly → ¬ PEqualsNPPair :=
+  not_PEqualsNPPair_of_looseTransducer hbridge hclosed
+    (SATLoosePairTransducerComputable_iff_stack.1 htrans)
+
+/-- The pair-coded verifier written with the fueled evaluator. -/
+def satVerifyLoosePairFunFuel (z : Word) : Word :=
+  match evalStackFuel ((pairProject z).length + 1) [] (pairProject z)
+        (fun i => (pairSecond z).getD i false) with
+  | some (true, []) => ([true] : Word)
+  | _ => [false]
+
+lemma satVerifyLoosePairFunFuel_eq (z : Word) :
+    satVerifyLoosePairFunFuel z = satVerifyLoosePairFunStack z := by
+  unfold satVerifyLoosePairFunFuel satVerifyLoosePairFunStack
+  rw [evalStackFuel_eq_evalStack]
+
+/-- The remaining machine obligation, stated on the structurally recursive
+    fueled evaluator. -/
+def SATStackFuelTransducerComputable : Prop :=
+  DPolyTimeComputable satVerifyLoosePairFunFuel
+
+theorem SATStackFuelTransducerComputable_iff :
+    SATStackFuelTransducerComputable ↔ SATStackTransducerComputable := by
+  constructor
+  · intro h
+    exact DPolyTimeComputable_congr h (fun z => satVerifyLoosePairFunFuel_eq z)
+  · intro h
+    exact DPolyTimeComputable_congr h (fun z => (satVerifyLoosePairFunFuel_eq z).symm)
+
+/-- Pair-coded conclusion threaded through the fueled-evaluator obligation. -/
+theorem not_PEqualsNPPair_of_fuelTransducer
+    (hbridge : DTMPolyTimeBridge) (hclosed : ClosedPUnderReductions)
+    (htrans : SATStackFuelTransducerComputable) :
+    SATNotInPPoly → ¬ PEqualsNPPair :=
+  not_PEqualsNPPair_of_stackTransducer hbridge hclosed
+    (SATStackFuelTransducerComputable_iff.1 htrans)
+
+/-- On a well-formed formula word the loose verifier is its truth value under
+    the certificate assignment. -/
+lemma SATVerifyLoose_of_parse {x : Word} {f : Formula}
+    (h : Formula.parse x = some (f, [])) (cert : Word) :
+    SATVerifyLoose x cert = f.eval (fun i => cert.getD i false) := by
+  rw [SATVerifyLoose_eq_parse, h]
+
+/-- The stack evaluator and the loose verifier agree on well-formed formula
+    words: both compute the formula's truth value under the certificate. -/
+lemma SATVerifyLoose_eq_evalStack_of_parse {x : Word} {f : Formula}
+    (h : Formula.parse x = some (f, [])) (cert : Word) :
+    SATVerifyLoose x cert =
+      (match evalStack [] x (fun i => cert.getD i false) with
+       | some (v, []) => v
+       | _ => false) := by
+  rw [SATVerifyLoose_of_parse h, evalStack_parse_nil h]
+
+/-- The pair-coded verifier, expressed as the explicit operator-stack run, on a
+    genuine SAT instance `f.encode` and an arbitrary certificate.  This is the
+    exact specification the remaining polynomial-time DTM must realize. -/
+lemma satVerifyLoosePairFun_pairCode_encode_evalStack (f : Formula) (cert : Word) :
+    satVerifyLoosePairFun (pairCode f.encode cert) =
+      (match evalStack [] f.encode (fun i => cert.getD i false) with
+       | some (true, []) => ([true] : Word)
+       | _ => [false]) := by
+  rw [satVerifyLoosePairFun_pairCode_evalPrefix]
+  have hp : Formula.evalPrefixFuel f.encode.length f.encode
+      (fun i => cert.getD i false) =
+        some (f.eval (fun i => cert.getD i false), []) := by
+    simpa using
+      Formula.evalPrefixFuel_encode f f.encode.length
+        (fun i => cert.getD i false) [] le_rfl
+  rw [hp]
+  have hs : evalStack [] f.encode (fun i => cert.getD i false) =
+      some (f.eval (fun i => cert.getD i false), []) :=
+    evalStack_encode_nil f _
+  rw [hs]
+
+end PNP
+
+namespace PNP
+
+/-- Abstract machine states for the operator-stack evaluator. -/
+inductive EvalState where
+  | scan (fs : List EvalFrame) (z : Word)
+  | absorbing (fs : List EvalFrame) (b : Bool) (rest : Word)
+  | halt (out : Option (Bool × Word))
+
+namespace EvalState
+
+/-- One machine step. -/
+def step (a : Nat → Bool) : EvalState → EvalState
+  | halt out => halt out
+  | scan fs [] => halt none
+  | scan fs [_] => halt none
+  | scan fs (false :: false :: rest) =>
+      match Formula.parseNat rest with
+      | none => halt none
+      | some (i, rest') => absorbing fs (a i) rest'
+  | scan fs (false :: true :: rest) => scan (⟨EvalOp.neg, []⟩ :: fs) rest
+  | scan fs (true :: false :: rest) => scan (⟨EvalOp.conj, []⟩ :: fs) rest
+  | scan fs (true :: true :: rest) => scan (⟨EvalOp.disj, []⟩ :: fs) rest
+  | absorbing [] b rest => halt (some (b, rest))
+  | absorbing (f :: fs) b rest =>
+      match (f.feed b).done? with
+      | some v => absorbing fs v rest
+      | none => scan (f.feed b :: fs) rest
+
+end EvalState
+
+/-- Iterate the abstract machine `n` steps. -/
+def evalRun (a : Nat → Bool) : Nat → EvalState → EvalState
+  | 0, s => s
+  | n + 1, s => evalRun a n (EvalState.step a s)
+
+/-- `absorb` never returns a non-empty residual stack together with a value. -/
+lemma absorb_snd_some_imp {fs : List EvalFrame} {b : Bool}
+    {fs' : List EvalFrame} {r : Bool} (h : absorb fs b = (fs', some r)) :
+    fs' = [] := by
+  induction fs generalizing b with
+  | nil =>
+      simp [absorb] at h
+      exact h.1
+  | cons f fs ih =>
+      simp only [absorb] at h
+      split at h
+      · rename_i v hv
+        exact ih h
+      · rename_i hv
+        simp at h
+
+lemma evalRun_add (a : Nat → Bool) (m n : Nat) (s : EvalState) :
+    evalRun a (m + n) s = evalRun a n (evalRun a m s) := by
+  induction m generalizing s with
+  | zero => simp [evalRun]
+  | succ m ih =>
+      simp only [evalRun, Nat.succ_add]
+      rw [ih (EvalState.step a s)]
+
+/-- Exact step count of the abstract machine, with fuel.  The fuel only
+    truncates the count, so any amount at least `|z| + 1` is enough. -/
+def evalStackStepsFuel : Nat → (Nat → Bool) → List EvalFrame → Word → Nat
+  | 0, _, _, _ => 0
+  | _ + 1, _, _, [] => 1
+  | _ + 1, _, _, [_] => 1
+  | n + 1, a, fs, false :: false :: rest =>
+      match Formula.parseNat rest with
+      | none => 1
+      | some (i, rest') =>
+          match absorb fs (a i) with
+          | ([], some _) => 1 + absorbCost fs (a i)
+          | (fs', none) => 1 + absorbCost fs (a i) + evalStackStepsFuel n a fs' rest'
+          | (_, some _) => 1 + absorbCost fs (a i)
+  | n + 1, a, fs, false :: true :: rest =>
+      1 + evalStackStepsFuel n a (⟨EvalOp.neg, []⟩ :: fs) rest
+  | n + 1, a, fs, true :: false :: rest =>
+      1 + evalStackStepsFuel n a (⟨EvalOp.conj, []⟩ :: fs) rest
+  | n + 1, a, fs, true :: true :: rest =>
+      1 + evalStackStepsFuel n a (⟨EvalOp.disj, []⟩ :: fs) rest
+
+/-- One absorb phase reaches the halt or the next scan state in exactly
+    `absorbCost` steps. -/
+lemma evalRun_absorb (a : Nat → Bool) (fs : List EvalFrame) (b : Bool)
+    (rest : Word) :
+    evalRun a (absorbCost fs b) (EvalState.absorbing fs b rest) =
+      (match absorb fs b with
+       | ([], some r) => EvalState.halt (some (r, rest))
+       | (fs', none) => EvalState.scan fs' rest
+       | (_, some _) => EvalState.halt none) := by
+  induction fs generalizing b with
+  | nil =>
+      simp [absorbCost, absorb, evalRun, EvalState.step]
+  | cons f fs ih =>
+      cases hd : (f.feed b).done? with
+      | some v =>
+          have hstep : EvalState.step a (EvalState.absorbing (f :: fs) b rest) =
+              EvalState.absorbing fs v rest := by
+            simp [EvalState.step, hd]
+          have hab : absorb (f :: fs) b = absorb fs v := by
+            simp [absorb, hd]
+          have hfuel : absorbCost (f :: fs) b = 1 + absorbCost fs v := by
+            simp [absorbCost, hd]
+          rw [hab, hfuel, evalRun_add]
+          rw [show evalRun a 1 (EvalState.absorbing (f :: fs) b rest) =
+                EvalState.absorbing fs v rest by
+              simp [evalRun, hstep]]
+          exact ih v
+      | none =>
+          have hstep : EvalState.step a (EvalState.absorbing (f :: fs) b rest) =
+              EvalState.scan (f.feed b :: fs) rest := by
+            simp [EvalState.step, hd]
+          have hab : absorb (f :: fs) b = (f.feed b :: fs, none) := by
+            simp [absorb, hd]
+          have hfuel : absorbCost (f :: fs) b = 1 := by
+            simp [absorbCost, hd]
+          rw [hab, hfuel]
+          simp [evalRun, hstep]
+
+/-- `evalStack` on a variable chunk whose index suffix does not parse. -/
+lemma evalStack_var_none {fs : List EvalFrame} {rest : Word} {a : Nat → Bool}
+    (hpn : Formula.parseNat rest = none) :
+    evalStack fs (false :: false :: rest) a = none := by
+  rw [evalStack]
+  split
+  · rfl
+  · rename_i i rest' h
+    rw [hpn] at h
+    simp at h
+
+/-- `evalStack` on a variable chunk whose index suffix parses, with the
+    dependent match eliminated. -/
+lemma evalStack_var_some {fs : List EvalFrame} {rest : Word} {a : Nat → Bool}
+    {i : Nat} {rest' : Word} (hpn : Formula.parseNat rest = some (i, rest')) :
+    evalStack fs (false :: false :: rest) a =
+      (match absorb fs (a i) with
+       | ([], some r) => some (r, rest')
+       | (fs', none) => evalStack fs' rest' a
+       | (_, some _) => none) := by
+  rw [evalStack]
+  split
+  · rename_i h
+    rw [hpn] at h
+    simp at h
+  · rename_i i' rest'' h
+    rw [hpn] at h
+    simp only [Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨rfl, rfl⟩ := h
+    rfl
+
+theorem evalRun_stepsFuel_eq : ∀ n, ∀ (a : Nat → Bool) (fs : List EvalFrame)
+    (z : Word), z.length + 1 ≤ n →
+      evalRun a (evalStackStepsFuel n a fs z) (EvalState.scan fs z) =
+        EvalState.halt (evalStack fs z a) := by
+  intro n
+  induction n with
+  | zero => intro a fs z h; omega
+  | succ n ih =>
+      intro a fs z h
+      cases z with
+      | nil =>
+          rw [evalStackStepsFuel, evalStack]
+          simp [evalRun, EvalState.step]
+      | cons b zt =>
+          cases zt with
+          | nil =>
+              rw [evalStackStepsFuel, evalStack]
+              simp [evalRun, EvalState.step]
+          | cons b2 rest =>
+              have hrest : rest.length + 1 ≤ n := by
+                simp only [List.length_cons] at h; omega
+              cases b <;> cases b2
+              · -- variable
+                cases hpn : Formula.parseNat rest with
+                | none =>
+                    rw [evalStackStepsFuel, evalStack_var_none hpn]
+                    simp [evalRun, EvalState.step, hpn]
+                | some p =>
+                    obtain ⟨i, rest'⟩ := p
+                    have hle : rest'.length + 1 ≤ n := by
+                      have := Formula.parseNat_length_lt hpn
+                      omega
+                    rw [evalStackStepsFuel, evalStack_var_some hpn]
+                    simp only [hpn]
+                    generalize habs : absorb fs (a i) = pr
+                    rcases pr with ⟨fs', o⟩
+                    cases o with
+                    | some r =>
+                        cases fs' with
+                        | nil =>
+                            simp only []
+                            rw [evalRun_add]
+                            rw [show evalRun a 1
+                                  (EvalState.scan fs (false :: false :: rest))
+                                  = EvalState.absorbing fs (a i) rest' by
+                                simp [evalRun, EvalState.step, hpn]]
+                            rw [evalRun_absorb, habs]
+                        | cons f fs'' =>
+                            have hc := absorb_snd_some_imp habs
+                            simp at hc
+                    | none =>
+                        simp only []
+                        rw [evalRun_add]
+                        have hreach : evalRun a (1 + absorbCost fs (a i))
+                            (EvalState.scan fs (false :: false :: rest)) =
+                            EvalState.scan fs' rest' := by
+                          rw [evalRun_add]
+                          rw [show evalRun a 1
+                                (EvalState.scan fs (false :: false :: rest))
+                                = EvalState.absorbing fs (a i) rest' by
+                              simp [evalRun, EvalState.step, hpn]]
+                          rw [evalRun_absorb, habs]
+                          simp
+                        rw [hreach]
+                        exact ih a fs' rest' hle
+              · -- negation
+                rw [evalStackStepsFuel, evalStack, evalRun_add]
+                rw [show evalRun a 1 (EvalState.scan fs (false :: true :: rest))
+                      = EvalState.scan (⟨EvalOp.neg, []⟩ :: fs) rest by
+                    simp [evalRun, EvalState.step]]
+                exact ih a (⟨EvalOp.neg, []⟩ :: fs) rest hrest
+              · -- conjunction
+                rw [evalStackStepsFuel, evalStack, evalRun_add]
+                rw [show evalRun a 1 (EvalState.scan fs (true :: false :: rest))
+                      = EvalState.scan (⟨EvalOp.conj, []⟩ :: fs) rest by
+                    simp [evalRun, EvalState.step]]
+                exact ih a (⟨EvalOp.conj, []⟩ :: fs) rest hrest
+              · -- disjunction
+                rw [evalStackStepsFuel, evalStack, evalRun_add]
+                rw [show evalRun a 1 (EvalState.scan fs (true :: true :: rest))
+                      = EvalState.scan (⟨EvalOp.disj, []⟩ :: fs) rest by
+                    simp [evalRun, EvalState.step]]
+                exact ih a (⟨EvalOp.disj, []⟩ :: fs) rest hrest
+
+/-- The exact step count is bounded by the cost model plus the input and stack
+    sizes (the cost model charges a flat amount for the final absorb). -/
+lemma evalStackStepsFuel_le_cost : ∀ n, ∀ (a : Nat → Bool) (fs : List EvalFrame)
+    (z : Word),
+    evalStackStepsFuel n a fs z ≤ evalStackCostFuel n fs z a + (z.length + fs.length + 1) := by
+  intro n
+  induction n with
+  | zero => intro a fs z; simp [evalStackStepsFuel, evalStackCostFuel]
+  | succ n ih =>
+      intro a fs z
+      cases z with
+      | nil => simp [evalStackStepsFuel, evalStackCostFuel]
+      | cons b zt =>
+          cases zt with
+          | nil => simp [evalStackStepsFuel, evalStackCostFuel]
+          | cons b2 rest =>
+              cases b <;> cases b2
+              · -- variable
+                cases hpn : Formula.parseNat rest with
+                | none =>
+                    simp only [evalStackStepsFuel, evalStackCostFuel, hpn]
+                    simp
+                | some p =>
+                    obtain ⟨i, rest'⟩ := p
+                    generalize habs : absorb fs (a i) = pr
+                    rcases pr with ⟨fs', o⟩
+                    cases o with
+                    | some r =>
+                        cases fs' with
+                        | nil =>
+                            simp only [evalStackStepsFuel, evalStackCostFuel, hpn, habs]
+                            have hb := absorbCost_le fs (a i)
+                            omega
+                        | cons f fs'' =>
+                            have hc := absorb_snd_some_imp habs
+                            simp at hc
+                    | none =>
+                        simp only [evalStackStepsFuel, evalStackCostFuel, hpn, habs]
+                        have hIH := ih a fs' rest'
+                        have hlt := Formula.parseNat_length_lt hpn
+                        have ham := absorbCost_none_le habs
+                        simp only [List.length_cons] at hIH ⊢
+                        omega
+              · -- negation
+                simp only [evalStackStepsFuel, evalStackCostFuel]
+                have hIH := ih a (⟨EvalOp.neg, []⟩ :: fs) rest
+                simp only [List.length_cons] at hIH ⊢
+                omega
+              · -- conjunction
+                simp only [evalStackStepsFuel, evalStackCostFuel]
+                have hIH := ih a (⟨EvalOp.conj, []⟩ :: fs) rest
+                simp only [List.length_cons] at hIH ⊢
+                omega
+              · -- disjunction
+                simp only [evalStackStepsFuel, evalStackCostFuel]
+                have hIH := ih a (⟨EvalOp.disj, []⟩ :: fs) rest
+                simp only [List.length_cons] at hIH ⊢
+                omega
+
+/-- Linear running-time bound for the abstract step machine. -/
+theorem evalStackStepsFuel_le (n : Nat) (a : Nat → Bool) (fs : List EvalFrame)
+    (z : Word) :
+    evalStackStepsFuel n a fs z ≤ 3 * z.length + 2 * fs.length + 1 := by
+  have h1 := evalStackStepsFuel_le_cost n a fs z
+  have h2 := evalStackCostFuel_le n fs z a
+  omega
+
+/-- With an empty initial stack, the machine runs in at most `3 * |z| + 1`
+    steps. -/
+theorem evalStackStepsFuel_nil_le (n : Nat) (a : Nat → Bool) (z : Word) :
+    evalStackStepsFuel n a [] z ≤ 3 * z.length + 1 := by
+  have := evalStackStepsFuel_le n a [] z
+  simpa using this
+
+end PNP
+
+namespace PNP
+
+/-- A halted machine stays halted. -/
+lemma evalRun_halt (a : Nat → Bool) (n : Nat) (o : Option (Bool × Word)) :
+    evalRun a n (EvalState.halt o) = EvalState.halt o := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+      rw [evalRun]
+      rw [EvalState.step]
+      exact ih
+
+/-- The observable output is stable under any extra clock beyond the exact
+    transition count.  This is what lets a concrete machine use a coarse
+    polynomial clock. -/
+theorem evalRun_stepsFuel_eq_add (n m : Nat) (a : Nat → Bool)
+    (fs : List EvalFrame) (z : Word) (h : z.length + 1 ≤ n) :
+    evalRun a (evalStackStepsFuel n a fs z + m) (EvalState.scan fs z) =
+      EvalState.halt (evalStack fs z a) := by
+  rw [evalRun_add]
+  rw [evalRun_stepsFuel_eq n a fs z h]
+  exact evalRun_halt a m _
+
+/-- On the decoded instance `x` with certificate `cert`, the machine halts on
+    exactly the stack-evaluator value. -/
+theorem evalRun_pairCode_halts (x cert : Word) :
+    evalRun (fun i => cert.getD i false)
+      (evalStackStepsFuel (x.length + 1) (fun i => cert.getD i false) [] x)
+      (EvalState.scan [] x) =
+      EvalState.halt (evalStack [] x (fun i => cert.getD i false)) :=
+  evalRun_stepsFuel_eq (x.length + 1) (fun i => cert.getD i false) [] x
+    (Nat.le_refl _)
+
+/-- The clock for the decoded instance is linear in the instance length. -/
+theorem evalRun_pairCode_clock (x cert : Word) :
+    evalStackStepsFuel (x.length + 1) (fun i => cert.getD i false) [] x ≤
+      3 * x.length + 1 :=
+  evalStackStepsFuel_nil_le (x.length + 1) (fun i => cert.getD i false) x
+
+/-- The pair-coded verifier word is exactly the output read off the abstract
+    machine started on the decoded instance. -/
+theorem satVerifyLoosePairFunStack_pairCode_eq (x cert : Word) :
+    satVerifyLoosePairFunStack (pairCode x cert) =
+      (match evalRun (fun i => cert.getD i false)
+          (evalStackStepsFuel (x.length + 1) (fun i => cert.getD i false) [] x)
+          (EvalState.scan [] x) with
+       | EvalState.halt (some (true, [])) => ([true] : Word)
+       | _ => [false]) := by
+  unfold satVerifyLoosePairFunStack
+  rw [pairProject_pairCode, pairSecond_pairCode, evalRun_pairCode_halts]
+  cases evalStack [] x (fun i => cert.getD i false) with
+  | none => rfl
+  | some p =>
+      obtain ⟨b, w⟩ := p
+      cases b <;> cases w <;> rfl
+
+end PNP
+
+namespace PNP
+
+/-! ## Tape layout for stack frames and the space invariant -/
+
+/-- Two-bit code for an operator. -/
+def evalOpCode : EvalOp → Word
+  | .neg => [false, false]
+  | .conj => [false, true]
+  | .disj => [true, false]
+
+/-- Two-bit code for a frame's stored operands.  Under the `StackOK` invariant
+    there are at most one, so two bits suffice. -/
+def evalAccCode : List Bool → Word
+  | [] => [false, false]
+  | b :: _ => [true, b]
+
+/-- A frame occupies exactly four cells. -/
+def evalFrameCode (f : EvalFrame) : Word :=
+  evalOpCode f.op ++ evalAccCode f.acc
+
+/-- Decode an operator and the remaining word. -/
+def evalOpDecode : Word → Option (EvalOp × Word)
+  | false :: false :: rest => some (.neg, rest)
+  | false :: true :: rest => some (.conj, rest)
+  | true :: false :: rest => some (.disj, rest)
+  | _ => none
+
+/-- Decode a frame's operand list and the remaining word. -/
+def evalAccDecode : Word → Option (List Bool × Word)
+  | false :: false :: rest => some ([], rest)
+  | true :: b :: rest => some ([b], rest)
+  | _ => none
+
+/-- Decode a frame and the remaining word. -/
+def evalFrameDecode (w : Word) : Option (EvalFrame × Word) :=
+  match evalOpDecode w with
+  | none => none
+  | some (op, w1) =>
+      match evalAccDecode w1 with
+      | none => none
+      | some (acc, w2) => some (⟨op, acc⟩, w2)
+
+/-- Concatenated frame codes for a stack. -/
+def stackCodeList : List EvalFrame → Word
+  | [] => []
+  | f :: fs => evalFrameCode f ++ stackCodeList fs
+
+/-- Stack cells of a machine state (empty in the halting state). -/
+def EvalState.stackCode : EvalState → Word
+  | .halt _ => []
+  | .scan fs _ => stackCodeList fs
+  | .absorbing fs _ _ => stackCodeList fs
+
+/-- Number of stacked frames in a machine state. -/
+def EvalState.stackLen : EvalState → Nat
+  | .halt _ => 0
+  | .scan fs _ => fs.length
+  | .absorbing fs _ _ => fs.length
+
+@[simp] lemma evalOpCode_length (op : EvalOp) : (evalOpCode op).length = 2 := by
+  cases op <;> rfl
+
+@[simp] lemma evalAccCode_length (acc : List Bool) : (evalAccCode acc).length = 2 := by
+  cases acc with
+  | nil => rfl
+  | cons b bs => rfl
+
+@[simp] lemma evalFrameCode_length (f : EvalFrame) : (evalFrameCode f).length = 4 := by
+  simp [evalFrameCode]
+
+@[simp] lemma stackCodeList_length (fs : List EvalFrame) :
+    (stackCodeList fs).length = 4 * fs.length := by
+  induction fs with
+  | nil => rfl
+  | cons f fs ih =>
+      simp [stackCodeList, ih]
+      omega
+
+@[simp] lemma EvalState.stackCode_length (s : EvalState) :
+    s.stackCode.length = 4 * s.stackLen := by
+  cases s with
+  | halt o => rfl
+  | scan fs z => simp [EvalState.stackCode, EvalState.stackLen]
+  | absorbing fs b rest => simp [EvalState.stackCode, EvalState.stackLen]
+
+/-- Encoding round-trips on well-formed frames. -/
+lemma evalOpDecode_code (op : EvalOp) (rest : Word) :
+    evalOpDecode (evalOpCode op ++ rest) = some (op, rest) := by
+  cases op <;> rfl
+
+lemma evalAccDecode_code (acc : List Bool) (h : acc.length ≤ 1) :
+    evalAccDecode (evalAccCode acc) = some (acc, []) := by
+  cases acc with
+  | nil => rfl
+  | cons b bs =>
+      cases bs with
+      | nil => rfl
+      | cons c cs => simp at h
+
+lemma evalFrameDecode_code (f : EvalFrame) (h : f.ok) :
+    evalFrameDecode (evalFrameCode f) = some (f, []) := by
+  obtain ⟨op, acc⟩ := f
+  have hacc : acc.length ≤ 1 := EvalFrame.acc_length_le_one_of_ok ⟨op, acc⟩ h
+  have hcode : evalFrameCode ⟨op, acc⟩ = evalOpCode op ++ evalAccCode acc := rfl
+  rw [hcode]
+  simp only [evalFrameDecode, evalOpDecode_code]
+  simp only [evalAccDecode_code acc hacc]
+
+/-! ## Space invariant along machine runs -/
+
+namespace EvalState
+
+/-- A potential that bounds both the stack and the unread input. -/
+def measure : EvalState → Nat
+  | .halt _ => 0
+  | .scan fs z => fs.length + z.length
+  | .absorbing fs _ rest => fs.length + rest.length
+
+/-- One machine step never increases the potential. -/
+lemma measure_step_le (a : Nat → Bool) (s : EvalState) :
+    (EvalState.step a s).measure ≤ s.measure := by
+  cases s with
+  | halt o => simp [EvalState.step, measure]
+  | scan fs z =>
+      cases z with
+      | nil => simp [EvalState.step, measure]
+      | cons b zt =>
+          cases zt with
+          | nil => simp [EvalState.step, measure]
+          | cons b2 rest =>
+              cases b <;> cases b2
+              · -- variable
+                cases hpn : Formula.parseNat rest with
+                | none => simp [EvalState.step, measure, hpn]
+                | some p =>
+                    obtain ⟨i, rest'⟩ := p
+                    simp only [EvalState.step, measure, hpn]
+                    have := Formula.parseNat_length_lt hpn
+                    simp only [List.length_cons]
+                    omega
+              · -- negation
+                simp [EvalState.step, measure]; omega
+              · -- conjunction
+                simp [EvalState.step, measure]; omega
+              · -- disjunction
+                simp [EvalState.step, measure]; omega
+  | absorbing fs b rest =>
+      cases fs with
+      | nil => simp [EvalState.step, measure]
+      | cons f fs =>
+          cases hd : (f.feed b).done? with
+          | some v => simp [EvalState.step, measure, hd]
+          | none => simp [EvalState.step, measure, hd]
+
+/-- The potential never increases over any number of steps. -/
+lemma measure_run_le (a : Nat → Bool) (n : Nat) (s : EvalState) :
+    (evalRun a n s).measure ≤ s.measure := by
+  induction n generalizing s with
+  | zero => simp [evalRun]
+  | succ n ih =>
+      rw [evalRun]
+      exact Nat.le_trans (ih (EvalState.step a s)) (measure_step_le a s)
+
+/-- The stack length is bounded by the potential. -/
+lemma stackLen_le_measure (s : EvalState) : s.stackLen ≤ s.measure := by
+  cases s with
+  | halt o => simp [stackLen, measure]
+  | scan fs z => simp [stackLen, measure]
+  | absorbing fs b rest => simp [stackLen, measure]
+
+end EvalState
+
+/-- Space bound: from an empty stack and input `z`, every run keeps at most
+    `z.length` frames, i.e. at most `4 * z.length` work cells of stack. -/
+theorem evalRun_stackLen_le (a : Nat → Bool) (n : Nat) (fs : List EvalFrame)
+    (z : Word) :
+    (evalRun a n (EvalState.scan fs z)).stackLen ≤ fs.length + z.length := by
+  calc (evalRun a n (EvalState.scan fs z)).stackLen
+      ≤ (evalRun a n (EvalState.scan fs z)).measure := EvalState.stackLen_le_measure _
+    _ ≤ (EvalState.scan fs z).measure := EvalState.measure_run_le a n _
+    _ = fs.length + z.length := rfl
+
+/-- Space bound in tape cells: the encoded stack never exceeds
+    `4 * (|fs| + |z|)` cells. -/
+theorem evalRun_stackCode_le (a : Nat → Bool) (n : Nat) (fs : List EvalFrame)
+    (z : Word) :
+    (evalRun a n (EvalState.scan fs z)).stackCode.length ≤
+      4 * (fs.length + z.length) := by
+  rw [EvalState.stackCode_length]
+  have := evalRun_stackLen_le a n fs z
+  omega
+
+/-- From an empty stack, the encoded stack stays within `4 * |z|` cells. -/
+theorem evalRun_stackCode_nil_le (a : Nat → Bool) (n : Nat) (z : Word) :
+    (evalRun a n (EvalState.scan [] z)).stackCode.length ≤ 4 * z.length := by
+  have := evalRun_stackCode_le a n [] z
+  simpa using this
+
+end PNP
+
+end
+
